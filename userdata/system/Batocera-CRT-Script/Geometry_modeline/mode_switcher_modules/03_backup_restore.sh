@@ -630,7 +630,7 @@ backup_mode_files() {
         echo "[$(date +"%H:%M:%S")]: Backed up entire RetroArch configs folder" >> "$LOG_FILE"
     fi
     
-    # EmulationStation settings (for AMD R9 instant transitions workaround)
+    # EmulationStation settings (preserved across HD/CRT switches)
     if [ -f "/userdata/system/configs/emulationstation/es_settings.cfg" ]; then
         mkdir -p "${backup_dir}/emulator_configs/emulationstation"
         cp -a "/userdata/system/configs/emulationstation/es_settings.cfg" "${backup_dir}/emulator_configs/emulationstation/es_settings.cfg" 2>/dev/null || true
@@ -1262,7 +1262,7 @@ BOOTCUSTOM_EOF
             echo "[$(date +"%H:%M:%S")]: No retroarch/ folder in HD Mode backup, removed CRT retroarch configs" >> "$LOG_FILE"
         fi
         
-        # EmulationStation es_settings.cfg (AMD R9 instant transitions workaround)
+        # EmulationStation es_settings.cfg
         if [ -f "${backup_dir}/emulator_configs/emulationstation/es_settings.cfg" ]; then
             mkdir -p "/userdata/system/configs/emulationstation"
             cp -a "${backup_dir}/emulator_configs/emulationstation/es_settings.cfg" "/userdata/system/configs/emulationstation/es_settings.cfg" 2>/dev/null || true
@@ -1415,7 +1415,7 @@ BOOTCUSTOM_EOF
             echo "[$(date +"%H:%M:%S")]: No retroarch/ folder in CRT Mode backup" >> "$LOG_FILE"
         fi
         
-        # EmulationStation es_settings.cfg (AMD R9 instant transitions workaround)
+        # EmulationStation es_settings.cfg
         if [ -f "${backup_dir}/emulator_configs/emulationstation/es_settings.cfg" ]; then
             mkdir -p "/userdata/system/configs/emulationstation"
             cp -a "${backup_dir}/emulator_configs/emulationstation/es_settings.cfg" "/userdata/system/configs/emulationstation/es_settings.cfg" 2>/dev/null || true

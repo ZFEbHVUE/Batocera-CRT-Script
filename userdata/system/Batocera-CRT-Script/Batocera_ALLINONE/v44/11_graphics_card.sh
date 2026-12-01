@@ -83,15 +83,6 @@ if echo "$selected_card" | grep -qi 'r9' && echo "$selected_card" | grep -q '380
     hbox "ENTER to reboot and finalize 15KHz setup for this card"
     prompt_centered_tty "PRESS ${BLUE}ENTER${NOCOLOR} TO REBOOT"; reboot; exit
   fi
-  source_file="${CRTD}/System_configs/R9/v42/es_settings.cfg"
-  destination_file="/userdata/system/configs/emulationstation/es_settings.cfg"
-  if [ ! -f "$destination_file" ]; then
-    cp "$source_file" "$destination_file"; chmod 0644 "$destination_file"
-  else
-    if ! grep -q '<string name="GameTransitionStyle" value="instant" />' "$destination_file"; then
-      cp "$source_file" "$destination_file"; chmod 0644 "$destination_file"
-    fi
-  fi
 else
   R9_380="NO"; hbox "${GREEN}This card is ready for 15KHz${NOCOLOR}"
   prompt_centered_tty "PRESS ${BLUE}ENTER${NOCOLOR} TO CONTINUE"
