@@ -20,6 +20,9 @@ preflight() {
     ../../extra/overlays_overrides.py ../../extra/overlays_overrides_backend.py
     ../../Geometry_modeline/geometry.py ../../Geometry_modeline/geometry_backend.py
     ../../Geometry_modeline/geometry_ui_bridge.py ../../Geometry_modeline/geometry_runtime_guard.py
+    ../../Geometry_modeline/pcmanfm_tool.sh ../../Geometry_modeline/pcmanfm_tool.py
+    ../../Geometry_modeline/pcmanfm_backend.py ../../Geometry_modeline/pcmanfm_worker.py
+    ../../Geometry_modeline/pcmanfm_launcher_patch.py
   )
   [[ -d "$directory" ]] || return 1
   for name in "${required[@]}"; do

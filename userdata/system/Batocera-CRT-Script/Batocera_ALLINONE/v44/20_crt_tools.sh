@@ -8,6 +8,16 @@ fi
 write_run 20_crt_tools crt_launcher_install cp -a "$CRTD/Geometry_modeline/crt/" "$CRT_ROMS/"
 write_run 20_crt_tools es_crt_registration cp "$CRTD/Geometry_modeline/es_systems_crt.cfg" /userdata/system/configs/emulationstation/es_systems_crt.cfg
 write_run 20_crt_tools crt_launcher_permissions chmod 755 "$CRTD/Geometry_modeline/crt-launcher.sh"
+write_run 20_crt_tools pcmanfm_scripts_permissions chmod 755 \
+  "$CRTD/Geometry_modeline/pcmanfm_tool.sh" "$CRT_ROMS/crt/pcmanfm_adjust_tool.sh"
+write_run 20_crt_tools pcmanfm_sources_permissions chmod 644 \
+  "$CRTD/Geometry_modeline/pcmanfm_tool.py" "$CRTD/Geometry_modeline/pcmanfm_backend.py" \
+  "$CRTD/Geometry_modeline/pcmanfm_worker.py" "$CRTD/Geometry_modeline/pcmanfm_launcher_patch.py" \
+  "$CRT_ROMS/crt/pcmanfm_adjust_tool.sh.keys"
+# This step runs only after final confirmation. Keep the original in userdata;
+# the existing step-24 native/CRT saver persists the hook with the installation.
+write_run 20_crt_tools pcmanfm_launcher_install python3 -B \
+  "$CRTD/Geometry_modeline/pcmanfm_launcher_patch.py" install
 write_run 20_crt_tools crt_png_install cp "$CRTD/Geometry_modeline/CRT.png" /usr/share/emulationstation/themes/es-theme-carbon/art/consoles/CRT.png
 write_run 20_crt_tools crt_svg_install cp "$CRTD/Geometry_modeline/CRT.svg" /usr/share/emulationstation/themes/es-theme-carbon/art/logos/CRT.svg
 write_run 20_crt_tools crt_scripts_permissions chmod 755 \

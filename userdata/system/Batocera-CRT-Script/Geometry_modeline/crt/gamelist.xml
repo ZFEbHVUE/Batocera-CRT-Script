@@ -18,7 +18,7 @@ You only need to do a first calibration once
 		<marquee>./images/GunCon2_Calibration-logo.png</marquee>
 		<thumbnail>./images/GunCon2_Calibration-thumb.png</thumbnail>
 		<rating>0</rating>
-		<releasedate>20230101T000000</releasedate>
+		<releasedate>20260101T000000</releasedate>
 		<playcount>23</playcount>
 		<lastplayed>20241006T194141</lastplayed>
 		<gametime>453</gametime>
@@ -37,7 +37,7 @@ If you push the CRT range too far in the geometry tool, you’ll have limited op
 		<marquee>./images/grid_tool-logo.png</marquee>
 		<thumbnail>./images/grid_tool-thumb.png</thumbnail>
 		<rating>0</rating>
-		<releasedate>20230101T000000</releasedate>
+		<releasedate>20260101T000000</releasedate>
 		<playcount>4</playcount>
 		<lastplayed>20241103T171130</lastplayed>
 		<gametime>560</gametime>
@@ -55,7 +55,7 @@ See Script wiki page for more information.</desc>
 		<marquee>./images/es_adjust_tool-logo.png</marquee>
 		<thumbnail>./images/es_adjust_tool-thumb.png</thumbnail>
 		<rating>0</rating>
-		<releasedate>20230101T000000</releasedate>
+		<releasedate>20260101T000000</releasedate>
 		<playcount>35</playcount>
 		<lastplayed>20241103T200300</lastplayed>
 		<gametime>471</gametime>
@@ -74,7 +74,7 @@ Next you need to adjust Emulationstation using the ES Centering &amp; Scaling To
 		<thumbnail>./images/geometry-thumb.png</thumbnail>
 		<manual>./manuals/CRT.sh-manual.pdf</manual>
 		<rating>0</rating>
-		<releasedate>20230101T000000</releasedate>
+		<releasedate>20260101T000000</releasedate>
 		<playcount>3</playcount>
 		<lastplayed>20241031T124318</lastplayed>
 		<gametime>564</gametime>
@@ -89,7 +89,7 @@ Next you need to adjust Emulationstation using the ES Centering &amp; Scaling To
 		<marquee>./images/overlays_overrides-logo.png</marquee>
 		<thumbnail>./images/overlays_overrides-thumb.png</thumbnail>
 		<rating>0</rating>
-		<releasedate>20230101T000000</releasedate>
+		<releasedate>20260101T000000</releasedate>
 		<playcount>9</playcount>
 		<lastplayed>20241116T170349</lastplayed>
 		<gametime>657</gametime>
@@ -110,10 +110,21 @@ WARNING: Always turn off your monitor before switching modes. High frequencies d
 		<marquee>./images/hd_crt_switcher-logo.png</marquee>
 		<thumbnail>./images/hd_crt_switcher-thumb.png</thumbnail>
 		<rating>0</rating>
-		<releasedate>20230101T000000</releasedate>
+		<releasedate>20260101T000000</releasedate>
 		<playcount>0</playcount>
 		<lastplayed>19700101T010000</lastplayed>
 		<gametime>0</gametime>
+		<lang>en</lang>
+		<region>wr</region>
+	</game>
+	<game>
+		<path>./pcmanfm_adjust_tool.sh</path>
+		<name>PCManFM Centering &amp; Scaling</name>
+		<desc>Adjust the real F1 file manager window live with a keyboard or gamepad. Settings are separate for each CRT output and mode. No reboot is needed. Close existing F1 windows before starting.</desc>
+		<image>./images/pcmanfm_adjust_tool-image.png</image>
+		<thumbnail>./images/pcmanfm_adjust_tool-thumb.png</thumbnail>
+		<marquee>./images/pcmanfm_adjust_tool-logo.png</marquee>
+		<releasedate>20260101T000000</releasedate>
 		<lang>en</lang>
 		<region>wr</region>
 	</game>

@@ -175,6 +175,7 @@ payload_probe() {
     /usr/bin/batocera-resolution
     /usr/bin/emulationstation-standalone
     /usr/bin/get_monitorRange
+    /usr/bin/filemanagerlauncher
   )
   PAYLOAD_STATUS=unverified
   PAYLOAD_CHECKS=0 PAYLOAD_MATCHES=0 PAYLOAD_MISSING=0 PAYLOAD_MISMATCHES=0

@@ -227,7 +227,7 @@ verify_static() {
   local roms="${CRT_ROMS:-}" src
   case "$roms" in /userdata/roms|/userdata/.roms_base) : ;; *) verify_check 'CRT Tools root' FAIL 'unexpected destination'; return;; esac
   verify_copy 'Xorg modesetting' etc_configs/Monitors_config/20-modesetting.conf /etc/X11/xorg.conf.d/20-modesetting.conf
-  for src in geometry.sh grid_tool.sh es_adjust_tool.sh mode_switcher.sh; do
+  for src in geometry.sh grid_tool.sh es_adjust_tool.sh mode_switcher.sh pcmanfm_adjust_tool.sh; do
     verify_copy "CRT Tools $src" "Geometry_modeline/crt/$src" "$roms/crt/$src" yes
   done
   verify_copy 'CRT Tools overlays helper' extra/overlays_overrides.sh "$roms/crt/overlays_overrides.sh" yes
@@ -240,7 +240,7 @@ verify_static() {
      *) src='';verify_check 'selected boot artwork' FAIL 'unknown rotation';;
   esac
   [[ -z "$src" ]] || verify_copy 'selected boot artwork' "Boot_logos/$src" /usr/share/batocera/splash/boot-logo.png
-  for src in es_adjust_tool.sh.keys geometry.sh.keys grid_tool.sh.keys; do
+  for src in es_adjust_tool.sh.keys geometry.sh.keys grid_tool.sh.keys pcmanfm_adjust_tool.sh.keys; do
     verify_copy "CRT Tools key bindings $src" "Geometry_modeline/crt/$src" "$roms/crt/$src"
   done
   for src in mode_switcher.sh.keys gamelist.xml; do
@@ -399,6 +399,19 @@ verify_settings() {
   verify_file 'CRT geometry saved' /userdata/system/es.arg.override
   verify_file 'MAME selected config backup' /userdata/system/configs/mame/mame.ini.bak
 }
+verify_pcmanfm_hook() {
+  local modules launcher original
+  modules="$(verify_path "$CRTD/Geometry_modeline")" || { verify_check 'PCManFM F1 integration' FAIL 'module path refused'; return 1; }
+  launcher="$(verify_path /usr/bin/filemanagerlauncher)" || { verify_check 'PCManFM F1 integration' FAIL 'launcher path refused'; return 1; }
+  original="$(verify_path /userdata/system/pcmanfm-filemanagerlauncher.original)" || { verify_check 'PCManFM F1 integration' FAIL 'backup path refused'; return 1; }
+  if python3 -B -c 'import sys; sys.path.insert(0,sys.argv[1]); from pcmanfm_launcher_patch import check_installed; check_installed(sys.argv[2],sys.argv[3])' \
+      "$modules" "$launcher" "$original" >/dev/null 2>&1; then
+    verify_check 'PCManFM F1 integration' PASS 'recognized hook and retained original verified'
+  else
+    verify_check 'PCManFM F1 integration' FAIL 'launcher/original/helper does not verify'
+  fi
+}
+
 verify_all() {
   VERIFY_LINES=() VERIFY_CHECKS=0 VERIFY_FAILS=0
   # Refuse a test-root override unless the offline fixture switch is explicit.
@@ -419,6 +432,7 @@ verify_all() {
   verify_syslinux
   verify_static
   verify_generated
+  verify_pcmanfm_hook
   (( VERIFY_FAILS == 0 ))
 }
 verify_overlay_check() {

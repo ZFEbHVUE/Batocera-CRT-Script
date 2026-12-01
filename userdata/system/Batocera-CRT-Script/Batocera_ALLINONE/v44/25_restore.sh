@@ -148,6 +148,18 @@ restore_all() {
     box_hash; box_center "${RED}Backup folder not found:${NOCOLOR}"; box_center "${BLUE}${BACKUP_ROOT}${NOCOLOR}"
     box_empty; box_center "Aborting restore to avoid leaving the system in a bad state."; box_hash; return 1
   fi
+  # Undo only our recognized F1 hook before destructive restore steps. Retain
+  # calibration/original backup in userdata; a legacy stock launcher is a no-op.
+  local pcmanfm_patch="$CRTD/Geometry_modeline/pcmanfm_launcher_patch.py"
+  if [ -f "$pcmanfm_patch" ] && [ ! -L "$pcmanfm_patch" ]; then
+    if ! python3 -B "$pcmanfm_patch" restore >> "$LOG_FILE" 2>&1; then
+      err_box "PCManFM F1 restore did not verify. Stock restore stopped before removing files."
+      return 1
+    fi
+  elif [ -e /userdata/system/pcmanfm-filemanagerlauncher.original ] || [ -L /userdata/system/pcmanfm-filemanagerlauncher.original ]; then
+    err_box "PCManFM restore helper is missing or unsafe. Stock restore stopped."
+    return 1
+  fi
   box_empty; box_center "Preparing boot partition for restore…"; box_empty; remount_boot_rw; box_empty
   box_center "Removing modified/managed files…"; box_empty
   for f in "${FILES_TO_HANDLE[@]}"; do delete_if_exists "$f"; done
