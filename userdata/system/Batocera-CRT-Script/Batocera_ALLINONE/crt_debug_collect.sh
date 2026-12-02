@@ -1,6 +1,7 @@
 #!/bin/bash
 # crt_debug_collect.sh: one-command support bundle for CRT-Script bug reports.
 # READ-ONLY: reads logs and system state, changes nothing on the device.
+# Logins, passwords, tokens and API keys are blanked before the bundle is saved.
 # (The only command that computes anything is `switchres -c`, which calculates and exits.)
 #
 # Usage on the Batocera box:
@@ -52,7 +53,8 @@ collect() {
   XRANDR            live mode info, verbose
   DMESG             DRM / display-engine lines
   BOOT-CUSTOM       /boot/boot-custom.sh and /var/log/crt_boot.log
-  CRT TOOLS STORAGE /userdata filesystem, recovery folder owners/modes, Geometry and Overlays logs
+  CRT TOOLS STORAGE /userdata filesystem, recovery folder owners/modes, Geometry, Grid and Overlays logs
+  PYTHON / PYGAME   can python3 import pygame? (Grid and Centering tools need it); CPU model and flags
   END
 IDX
 
@@ -140,9 +142,12 @@ IDX
 
   # The X server runs with -auth /userdata/system/.serverauth.<pid> (root-only file).
   # Without XAUTHORITY pointing at it, every query over SSH fails with "Authorization required".
-  XAUTH_FILE=$(ls /userdata/system/.serverauth.* 2>/dev/null | head -1)
+  # Old files can be left behind, so use the one the running X server was started with.
+  XAUTH_FILE=$(ps -eo args 2>/dev/null | grep -m1 -oE '/[^ ]*\.serverauth\.[0-9]+')
+  [ -f "$XAUTH_FILE" ] || XAUTH_FILE=$(ls -t /userdata/system/.serverauth.* 2>/dev/null | head -1)
   export XAUTHORITY="${XAUTH_FILE:-}"
   sec "X AUTH FILE"; echo "${XAUTH_FILE:-none found (display queries will likely fail)}"
+  ls -lt /userdata/system/.serverauth.* 2>&1
 
   sec "CURRENT RESOLUTION (batocera-resolution currentResolution)"
   if command -v batocera-resolution >/dev/null 2>&1; then
@@ -174,10 +179,27 @@ IDX
   ls -la /userdata/Batocera-CRT-Script-Backup /userdata/system/Batocera-CRT-Script/extra/.scaling_tool_backup 2>&1
   tail_file /userdata/system/logs/overlays-overrides.log 50
   tail_file /userdata/system/logs/geometry-ui.log 50
+  tail_file /userdata/system/logs/grid-tool.log 50
+
+  # The Grid and Centering tools need pygame. -B stops Python writing cache files.
+  sec "PYTHON / PYGAME"
+  python3 -V 2>&1
+  PYGAME_HIDE_SUPPORT_PROMPT=1 python3 -B -c 'import pygame; print("pygame", pygame.version.ver, pygame.__file__)' 2>&1
+  echo "(exit $?)"
+  # NumPy (used by pygame) needs SSE4.2 and POPCNT (X86_V2). Older CPUs such as Core 2 lack them.
+  echo "--- CPU"; grep -m1 'model name' /proc/cpuinfo
+  echo "flags present: $(grep -m1 '^flags' /proc/cpuinfo | tr ' ' '\n' | grep -xE 'ssse3|sse4_1|sse4_2|popcnt|avx|avx2' | sort | tr '\n' ' ')"
 
   sec "END"
 }
 
-collect > "$OUT" 2>&1
+# Bundles get posted in public channels, so blank logins, passwords, tokens and API keys.
+redact() {
+  sed -E \
+    -e 's/(([Pp]assword|[Pp]asswd|[Tt]oken|[Aa]pi_?[Kk]ey|[Uu]sername|wifi[0-9]*\.(key|ssid))[A-Za-z0-9_.]*[[:space:]]*=[[:space:]]*"?)[^[:space:]&"]+/\1<redacted>/g' \
+    -e 's/(name="[^"]*([Pp]ass|[Uu]ser|[Tt]oken|[Kk]ey|KEY)[^"]*"[[:space:]]+value=")[^"]+/\1<redacted>/g'
+}
+
+collect 2>&1 | redact > "$OUT"
 echo "Saved debug bundle: $OUT ($(wc -c < "$OUT") bytes)"
 echo "Attach that file to your bug report. Contents: grep '^===== ' \"$OUT\""
