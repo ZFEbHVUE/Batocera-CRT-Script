@@ -541,6 +541,12 @@ def main() -> int:
         return dump_state()
 
     try:
+        # pygame imports numpy only for the optional surfarray module and catches only ImportError.
+        # NumPy raises RuntimeError on a CPU without its baseline (X86_V2, for example Core 2), so block it.
+        try:
+            import numpy  # noqa: F401
+        except Exception:
+            sys.modules['numpy'] = None
         import pygame  # type: ignore
     except ImportError as exc:
         log_message(f"pygame import failed: {exc}")

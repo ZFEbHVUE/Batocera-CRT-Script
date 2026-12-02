@@ -909,6 +909,12 @@ def main(argv=None) -> int:
     os.environ.setdefault('PYGAME_HIDE_SUPPORT_PROMPT', '1')
     if args.render_preview: os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
     try:
+        # pygame imports numpy only for the optional surfarray module and catches only ImportError.
+        # NumPy raises RuntimeError on a CPU without its baseline (X86_V2, for example Core 2), so block it.
+        try:
+            import numpy  # noqa: F401
+        except Exception:
+            sys.modules['numpy'] = None
         import pygame
         display = Display(pygame, args.window or bool(args.render_preview), tuple(args.size) if args.size else None)
     except Exception as error:

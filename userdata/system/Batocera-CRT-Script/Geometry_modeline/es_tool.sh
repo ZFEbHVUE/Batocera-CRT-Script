@@ -14,7 +14,12 @@ LOG_FILE="/userdata/system/logs/es_tool.log"
 mkdir -p "$(dirname "$LOG_FILE")" 2>/dev/null || true
 
 if command -v python3 >/dev/null 2>&1 && \
-   python3 -c 'import pygame' >/dev/null 2>&1 && \
+   python3 -c 'import sys
+try:
+    import numpy
+except Exception:
+    sys.modules["numpy"] = None
+import pygame' >/dev/null 2>&1 && \
    [ -f "$PY_TOOL" ]; then
     exec python3 "$PY_TOOL" "$@"
 fi
