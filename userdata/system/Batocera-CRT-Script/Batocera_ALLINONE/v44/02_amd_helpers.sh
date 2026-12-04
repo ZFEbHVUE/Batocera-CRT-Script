@@ -88,10 +88,10 @@ offer_switch_to_radeon() {
   sync; box_hash; box_center "Kernel boot line updated."
   box_center "Reboot to load the radeon driver and enable interlace."; box_hash; box_empty
   box_center "Reboot required to load ${GREEN}radeon${NOCOLOR}."
-  box_center "System will reboot in 15 seconds…  (press Ctrl+C to cancel)"; box_hash; sync
+  box_center "System will reboot in 15 seconds...  (press Ctrl+C to cancel)"; box_hash; sync
   mount -o remount,ro /boot 2>/dev/null || true
   for s in $(seq 15 -1 1); do
-    printf "\rRebooting in %2d s…  " "$s"; sleep 1
+    printf "\rRebooting in %2d s...  " "$s"; sleep 1
   done
   echo; echo "Sea Islands: initiating reboot now." >> "$CRT_LOG"; reboot
 }

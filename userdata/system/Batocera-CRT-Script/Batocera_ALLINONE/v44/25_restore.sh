@@ -21,7 +21,7 @@ delete_if_exists() {
   fi
 }
 purge_syslinux_variants() {
-  msg "==> Purging syslinux backup/initial variants where present…"
+  msg "==> Purging syslinux backup/initial variants where present..."
   for d in "${SYSLINUX_DIRS[@]}"; do
     [ -d "$d" ] || continue
     for name in "syslinux.cfg.bak" "syslinux.cfg.initial"; do
@@ -86,10 +86,10 @@ reclaim_dualboot_boot_clusters() {
     freed=$((after - before))
     if [ "$freed" -ge $((crt_kb * 9 / 10)) ]; then
       if ! wayland_boot_fingerprint > "$now" || ! cmp -s "$snap" "$now"; then
-        err_box "Boot reclaim stopped: a Wayland boot file changed. Restore will not reboot."
+        err_box "Boot reclaim stopped: Wayland boot changed. Will not reboot."
         rm -f "$snap" "$now" "$rec_before" "$rec_after"; return 1
       fi
-      box_center "Wayland boot files are unchanged. Boot space from the X11 tree was released."
+      box_center "Wayland boot files unchanged. Boot space from the X11 tree was released."
       rm -f "$snap" "$now" "$rec_before" "$rec_after"; return 0
     fi
   fi
@@ -115,17 +115,17 @@ reclaim_dualboot_boot_clusters() {
   case "$rc" in
     0|1|2|3) ;;
     *)
-      err_box "Boot reclaim stopped: fsck.fat exited ${rc}. Wayland files were not removed."
+      err_box "Boot reclaim stopped: fsck.fat exited ${rc}. Wayland files kept."
       mount -o remount,rw /boot 2>/dev/null || true
       rm -f "$snap" "$now" "$rec_before" "$rec_after"; return 1 ;;
   esac
   remount_boot_rw
   if ! wayland_boot_fingerprint > "$now"; then
-    err_box "Boot reclaim stopped: the Wayland boot files could not be read after fsck."
+    err_box "Boot reclaim stopped: Wayland boot files unreadable after fsck."
     rm -f "$snap" "$now" "$rec_before" "$rec_after"; return 1
   fi
   if ! cmp -s "$snap" "$now"; then
-    err_box "Boot reclaim stopped: a Wayland boot file changed. Restore will not reboot."
+    err_box "Boot reclaim stopped: Wayland boot changed. Will not reboot."
     rm -f "$snap" "$now" "$rec_before" "$rec_after"; return 1
   fi
   find /boot -maxdepth 1 -name 'FSCK[0-9][0-9][0-9][0-9].REC' | sort > "$rec_after"
@@ -153,23 +153,23 @@ restore_all() {
   local pcmanfm_patch="$CRTD/Geometry_modeline/pcmanfm_launcher_patch.py"
   if [ -f "$pcmanfm_patch" ] && [ ! -L "$pcmanfm_patch" ]; then
     if ! python3 -B "$pcmanfm_patch" restore >> "$LOG_FILE" 2>&1; then
-      err_box "PCManFM F1 restore did not verify. Stock restore stopped before removing files."
+      err_box "PCManFM F1 restore did not verify. Stopped before removing files."
       return 1
     fi
   elif [ -e /userdata/system/pcmanfm-filemanagerlauncher.original ] || [ -L /userdata/system/pcmanfm-filemanagerlauncher.original ]; then
-    err_box "PCManFM restore helper is missing or unsafe. Stock restore stopped."
+    err_box "PCManFM restore helper missing or unsafe. Stock restore stopped."
     return 1
   fi
-  box_empty; box_center "Preparing boot partition for restore…"; box_empty; remount_boot_rw; box_empty
-  box_center "Removing modified/managed files…"; box_empty
+  box_empty; box_center "Preparing boot partition for restore..."; box_empty; remount_boot_rw; box_empty
+  box_center "Removing modified/managed files..."; box_empty
   for f in "${FILES_TO_HANDLE[@]}"; do delete_if_exists "$f"; done
   for f in "${EXTRA_DELETE_FILES[@]}"; do delete_if_exists "$f"; done
-  box_empty; box_center "Purging syslinux.cfg variants…"; box_empty; purge_syslinux_variants; box_empty
-  box_center "Removing folders…"; box_empty
+  box_empty; box_center "Purging syslinux.cfg variants..."; box_empty; purge_syslinux_variants; box_empty
+  box_center "Removing folders..."; box_empty
   for d in "${DIRS_TO_REMOVE[@]}"; do delete_if_exists "$d"; done
-  box_empty; box_center "Restoring files from backup…"; box_empty
+  box_empty; box_center "Restoring files from backup..."; box_empty
   for f in "${FILES_TO_HANDLE[@]}"; do restore_file_from_backup "$f"; done
-  box_empty; box_center "Cleaning up mode switcher flags…"; box_empty
+  box_empty; box_center "Cleaning up mode switcher flags..."; box_empty
   local mode_switcher_flag="${CRTD}/Geometry_modeline/.mode_switcher_first_run"
   if [ -f "$mode_switcher_flag" ]; then
     rm -f "$mode_switcher_flag"; box_center "Mode switcher first-run flag removed"
@@ -180,7 +180,7 @@ restore_all() {
   if [ -d /boot/crt ]; then
     box_empty
     if wayland_and_x11_boot_present; then
-      box_center "Wayland and X11 are both installed. The X11 boot will be removed and its space released."
+      box_center "Wayland and X11 both installed. The X11 boot will be removed, space freed."
       box_empty
       reclaim_dualboot_boot_clusters || return 1
     else

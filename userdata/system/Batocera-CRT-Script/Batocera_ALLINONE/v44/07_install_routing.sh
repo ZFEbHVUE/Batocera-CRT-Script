@@ -22,7 +22,7 @@ begin_phase2() {
   if grep -q 'OVERLAYFILE="/boot/boot/overlay"' /usr/bin/batocera-save-overlay 2>/dev/null; then
     sed -i 's|OVERLAYFILE="/boot/boot/overlay"|OVERLAYFILE="/boot/crt/overlay"|' /usr/bin/batocera-save-overlay
   fi
-  hbox "Resuming CRT Script — Phase 2 of 2"; box_empty; box_center "X11 detected. Dual-boot is already configured."
+  hbox "Resuming CRT Script - Phase 2 of 2"; box_empty; box_center "X11 detected. Dual-boot is already configured."
   box_center "Continuing with CRT display setup..."; box_empty; box_hash; echo ""; sleep 2
 }
 _dualboot_installer_poweroff() {
@@ -44,6 +44,7 @@ else
       wl_choice=""
       while :; do
         box_empty; box_center "Your choice [1/2]:"; box_empty
+        printf '%39s' ''
         if [ -e /dev/tty ]; then
           IFS= read -r wl_choice </dev/tty || wl_choice=""
         else IFS= read -r wl_choice || wl_choice=""; fi

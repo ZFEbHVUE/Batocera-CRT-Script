@@ -18,7 +18,7 @@ if [ -n "$IMG_NAME" ]; then
     BATO_BASE="$BETA_BASE"; echo "Found v$TARGET_VER on BETA (butterfly): $IMG_NAME"
 else
     IMG_NAME=$(find_image "$STABLE_BASE")
-    BATO_BASE="$STABLE_BASE"; echo "v$TARGET_VER no longer on butterfly → using STABLE: $IMG_NAME"
+    BATO_BASE="$STABLE_BASE"; echo "v$TARGET_VER no longer on butterfly -> using STABLE: $IMG_NAME"
 fi
 if [ -z "$IMG_NAME" ]; then
     echo "ERROR: Batocera v$TARGET_VER not found on either channel" >&2; exit 1
@@ -47,13 +47,13 @@ check_disk_space() {
     ok=false
   else box_center "/userdata  needs 5.0GB free  ->  currently $((USERDATA_FREE_MB / 1024))GB free  ${GREEN}OK${NOCOLOR}"; fi
   if [ -d /boot/crt ] && [ -f /boot/crt/linux ] && [ -f /boot/crt/batocera ]; then
-    box_center "/boot      /boot/crt/ already populated — space check skipped  ${GREEN}OK${NOCOLOR}"
+    box_center "/boot      /boot/crt/ already populated - space check skipped  ${GREEN}OK${NOCOLOR}"
   elif [ "$BOOT_FREE_GB" -lt 4 ]; then
     box_center "/boot      needs 4.0GB free  ->  currently ${BOOT_FREE_GB}GB free  ${RED}FAIL${NOCOLOR}"; ok=false
   else box_center "/boot      needs 4.0GB free  ->  currently ${BOOT_FREE_GB}GB free  ${GREEN}OK${NOCOLOR}"; fi
   box_empty; box_hash
   if [ "$ok" = false ]; then
-    echo ""; box_center "Cannot proceed — not enough free space."; box_center "Free up space then re-run the script."
+    echo ""; box_center "Cannot proceed - not enough free space."; box_center "Free up space then re-run the script."
     echo ""; box_center "Press ENTER to exit."; read -r; exit 1
   fi
 }
@@ -110,7 +110,7 @@ validate_md5() {
   local_md5=$(md5sum "$IMAGE_PATH" | cut -d' ' -f1)
   box_center "Expected:  ${official_md5}"; box_center "Got:       ${local_md5}"; box_empty
   if [ "$local_md5" != "$official_md5" ]; then
-    err_box "Checksum mismatch — file rejected"; box_center "This file does not match the official X11 checksum."
+    err_box "Checksum mismatch - file rejected"; box_center "This file does not match the official X11 checksum."
     box_center "It may be the wrong build, wrong version, or corrupted."; box_center "No changes made."; box_hash
     echo ""; return 1
   fi
@@ -135,7 +135,7 @@ prompt_image_source() {
           box_empty; box_center "${RED}MD5 checksum file not found.${NOCOLOR}"
           box_center "You must also transfer the .md5 file from the"
           box_center "Batocera download page to the same location."; box_empty; box_hash; echo ""
-          echo "  (1) Scan again — I have added the .md5 file"; echo "  (2) Download from official server instead"
+          echo "  (1) Scan again - I have added the .md5 file"; echo "  (2) Download from official server instead"
           echo "  (3) Cancel"
         fi
         echo ""; read -r img_choice
@@ -183,7 +183,7 @@ prompt_image_source() {
       box_center "     Mac/Linux: scp FILES root@batocera.local:/userdata/"
       box_center "     USB Drive: copy files to USB, plug into this machine"; box_empty
       box_center "  3. Come back here and select (1) to scan again."; box_empty; box_hash; echo ""
-      echo "  (1) Scan again — I have transferred the file"; echo "  (2) Download from official server"
+      echo "  (1) Scan again - I have transferred the file"; echo "  (2) Download from official server"
       echo "  (3) Exit"; echo ""; read -r nf_choice
       case "$nf_choice" in
         1) continue ;;
@@ -207,7 +207,7 @@ extract_x11_to_boot_crt() {
   if [ -f /boot/crt/linux ] && [ -f /boot/crt/batocera ] && \
      [ -f /boot/crt/rufomaculata ] && [ -f /boot/crt/initrd-crt.gz ]; then
     hbox "Extracting X11 boot files to /boot/crt/"; box_empty
-    box_center "/boot/crt/ already contains all required files — skipping extraction"; box_empty
+    box_center "/boot/crt/ already contains all required files - skipping extraction"; box_empty
     ok_box "Boot files verified in /boot/crt/"; return 0
   fi
   hbox "Extracting X11 boot files to /boot/crt/"; box_empty; box_center "Source: ${IMAGE_PATH}"; box_empty
@@ -253,7 +253,7 @@ extract_x11_to_boot_crt() {
 }
 patch_initrd() {
   if [ -f /boot/crt/initrd-crt.gz ] && [ ! -f /boot/crt/initrd-src.gz ]; then
-    hbox "Patching initrd for CRT boot path"; box_empty; box_center "initrd-crt.gz already exists — skipping patch"
+    hbox "Patching initrd for CRT boot path"; box_empty; box_center "initrd-crt.gz already exists - skipping patch"
     box_empty; ok_box "Patched initrd verified in /boot/crt/"; return 0
   fi
   hbox "Patching initrd for CRT boot path"; box_empty; local workdir="/tmp/initrd-crt-work"; rm -rf "$workdir"
@@ -283,7 +283,7 @@ if [ -f "$V44_DIR/crt_overlay_writer.sh" ] && [ ! -L "$V44_DIR/crt_overlay_write
   # shellcheck source=/dev/null
   source "$V44_DIR/crt_overlay_writer.sh"
 else
-  err_box "CRT overlay writer helper missing; cannot deploy batocera-save-crt-overlay."; exit 1
+  err_box "Overlay writer missing; cannot deploy batocera-save-crt-overlay."; exit 1
 fi
 write_phase1_syslinux_valid() {
   local path="$1"
@@ -323,7 +323,7 @@ update_boot_config() {
   for f in $syslinux_files; do
     parent_dir="$(basename "$(dirname "$f")")"
     if grep -q '^LABEL crt' "$f" 2>/dev/null; then
-      box_center "CRT entry already in ${parent_dir}/syslinux.cfg — skipping"
+      box_center "CRT entry already in ${parent_dir}/syslinux.cfg - skipping"
     else
       sed -i 's/Batocera\.linux (\^normal)/Batocera HD - Wayland (^normal)/' "$f" || write_abort 06_dualboot_phase1 boot_entry_edit "$?"
       sed -i 's/Batocera\.linux (\^verbose)/Batocera HD - Wayland (^verbose)/' "$f" || write_abort 06_dualboot_phase1 boot_entry_edit "$?"
@@ -389,14 +389,14 @@ prompt_cleanup_source_image() {
   if [ -f "$md5_file" ]; then box_center "MD5 file:     ${md5_file}"; fi
   box_empty; box_center "The boot files have been extracted successfully."
   box_center "The source image is no longer needed."; box_empty; box_center "Delete it to free up space on /userdata/?"
-  box_empty; box_hash; echo ""; echo "  (1) Yes, delete it — reclaim ${fsize} on /userdata"
-  echo "  (2) No, keep it — useful if you may need to reinstall later"; echo ""; read -r cleanup_choice
+  box_empty; box_hash; echo ""; echo "  (1) Yes, delete it - reclaim ${fsize} on /userdata"
+  echo "  (2) No, keep it - useful if you may need to reinstall later"; echo ""; read -r cleanup_choice
   if [ "$cleanup_choice" = "1" ]; then
     rm -f "$IMAGE_PATH"; rm -f "$md5_file"; ok_box "Source image and MD5 file deleted."
   else box_center "Source image kept at: ${IMAGE_PATH}"; fi
 }
 run_phase1() {
-  box_hash; box_center "Dual-Boot Install — Phase 1 of 2"
+  box_hash; box_center "Dual-Boot Install - Phase 1 of 2"
   box_center "Setting up X11 boot environment alongside Wayland"; box_hash; echo ""; sleep 1
   if [ ! -s /userdata/Batocera-CRT-Script-Backup/mode_backups/hd_mode/video_settings/hd_mode_list.txt ]; then
     session_phase1_step hd_monitor_capture capture_hd_monitor_list || write_abort 06_dualboot_phase1 hd_monitor_capture "$?"
@@ -437,7 +437,7 @@ run_phase1() {
     diag_event 06_dualboot_phase1 phase1_marker phase1_marker_write present
   else
     diag_event 06_dualboot_phase1 phase1_marker phase1_marker_write missing
-    err_box "Phase 1 marker was not saved. Installation cannot hand off to Phase 2."
+    err_box "Phase 1 marker not saved. Installation cannot hand off to Phase 2."
     exit 1
   fi
   hbox "${GREEN}${BOLD}Phase 1 Complete!${NOCOLOR}"; box_empty

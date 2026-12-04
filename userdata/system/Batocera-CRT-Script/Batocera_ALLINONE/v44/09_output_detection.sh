@@ -196,7 +196,7 @@ output_detection_and_persist() {
   fi
   if [ -f "$CONF_FILE" ]; then
     box_hash; box_center "Existing Xorg monitor configuration detected:"; box_center "$CONF_FILE"; box_empty
-    box_center "This file must be removed and the system must reboot before setup runs again."
+    box_center "This file must be removed and the system rebooted before setup runs again."
     backup="${CONF_FILE}.$(timestamp)"
     mv -- "$CONF_FILE" "$backup"; chmod 000 "$backup" || true
     box_center "Backed up to: $backup"; batocera-save-overlay >>"$LOG_FILE" 2>&1 || true; box_empty
@@ -204,7 +204,7 @@ output_detection_and_persist() {
     prompt_centered_tty "PRESS ${GREEN}ENTER${NOCOLOR} TO CONTINUE"
     box_hash; reboot; exit 0
   fi
-  if [ ${#CONN_OUTS[@]} -eq 0 ]; then box_left "0 connected outputs reported by xrandr. You can still pick a port to keep active."; fi
+  if [ ${#CONN_OUTS[@]} -eq 0 ]; then box_left "0 connected outputs from xrandr. You can still pick a port to keep active."; fi
     log_drm_map_snapshot
   box_empty; box_left "Detected outputs (xrandr):"; idx=1
   for o in "${ALL_OUTS[@]}"; do
@@ -231,9 +231,9 @@ output_detection_and_persist() {
     box_hash; box_empty; box_center "Enter the number of the output you like to use for CRT output"
     box_center "(press R to rescan outputs once via xrandr)"; box_empty; box_hash
     pad=$(( (BOXW / 2) - 2 ))
-    [ "$pad" -lt 0 ] && pad=0; read -rp "$(printf '%*s> ' "$pad")" sel
+    [ "$pad" -lt 0 ] && pad=0; read -rp "$(printf '%39s' '')" sel
     if [[ "$sel" =~ ^[Rr]$ ]]; then
-      hbox "Rescanning outputs (single xrandr --query)…"; quick_rescan_outputs
+      hbox "Rescanning outputs (single xrandr --query)..."; quick_rescan_outputs
         log_drm_map_snapshot
       box_empty; box_center "Detected outputs (xrandr)"; idx=1
       for o in "${ALL_OUTS[@]}"; do
@@ -255,7 +255,7 @@ output_detection_and_persist() {
   echo "XR->DRM mapping: '$CHOSEN' -> '${KERNEL_CONN_NAME}'" >> "$LOG_FILE"
   if ! compgen -G "/sys/class/drm/card${AMD_CARD_INDEX:-*}-${KERNEL_CONN_NAME}" >/dev/null; then
     echo "WARN: Could not verify DRM connector card${AMD_CARD_INDEX:-*}-${KERNEL_CONN_NAME} in sysfs." >> "$LOG_FILE"
-    box_center "Warning: couldn't verify ${KERNEL_CONN_NAME} under /sys/class/drm. Using it anyway."
+    box_center "Warning: couldn't verify ${KERNEL_CONN_NAME} in /sys/class/drm. Using it anyway."
   fi
   box_empty; box_center "Selected output (XR): ${BLUE}${video_output_xrandr}${NOCOLOR}"
   box_center "Kernel connector (DRM/syslinux): ${GREEN}${KERNEL_CONN_NAME}${NOCOLOR}"; box_empty; break
@@ -264,13 +264,13 @@ done
   if DISPLAY=:0 xrandr --query >/dev/null 2>&1; then
     chosen_status="$(DISPLAY=:0 xrandr --query | awk -v c="$CHOSEN" '$1==c {print $2; exit}')"
     if [ "$chosen_status" != "connected" ]; then
-      box_left "${CHOSEN} is currently reported as DISCONNECTED by xrandr. Proceeding anyway."
-    else box_left "${CHOSEN} is CONNECTED."; fi
+      box_left "${CHOSEN} is reported as DISCONNECTED by xrandr. Proceeding anyway."
+    else box_center "${CHOSEN} is CONNECTED."; fi
   fi
   OTHERS=()
   for o in "${ALL_OUTS[@]}"; do [ "$o" != "$CHOSEN" ] && OTHERS+=("$o"); done
   echo "Output recorded. 10-monitor.conf waits until confirm. Keep: $CHOSEN Ignored: ${OTHERS[*]}" >> "$LOG_FILE"
-  echo "Selected output: $CHOSEN"; echo "  Ignored: ${OTHERS[*]}"; echo
+  center_text "Selected output: $CHOSEN"; center_text "Ignored: ${OTHERS[*]}"; echo
 }
 persist_10_monitor_conf() {
   local CONF_DIR="/etc/X11/xorg.conf.d" CONF_FILE="$CONF_DIR/10-monitor.conf" o

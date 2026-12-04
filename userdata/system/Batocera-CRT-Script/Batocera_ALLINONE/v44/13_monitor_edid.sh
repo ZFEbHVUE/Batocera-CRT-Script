@@ -39,7 +39,7 @@ if [ "$_crt_monitor_now" = "custom" ]; then
   echo ""
   echo "1  Keep this geometry"
   echo "2  Pick a new monitor profile"
-  echo -n "                                  "
+  printf '%39s' ''
   while true; do
     read -r _geo_choice
     case "${_geo_choice:-}" in
@@ -51,7 +51,7 @@ if [ "$_crt_monitor_now" = "custom" ]; then
   echo "Geometry choice: ${CRT_KEEP_GEOMETRY}" >> "$CRT_LOG"
 fi
 if [ "${CRT_KEEP_GEOMETRY}" != 1 ]; then
-counter=0; b71; echo "##                     your type of monitor                          ##"; b71
+counter=0; b71; center "your type of monitor"; b71
 for category in "${categories[@]}"; do
   echo ""; echo "	$category :"; monitors="${monitor_categories[$category]}"
   IFS=" " read -ra monitor_array <<< "$monitors"
@@ -59,8 +59,8 @@ for category in "${categories[@]}"; do
   counter=$((counter + ${#monitor_array[@]}))
 done
 echo ""; b71
-echo "##                 Make your choice for monitor type                 ##"; b71
-echo -n "                                  "
+center "Make your choice for monitor type"; b71
+printf '%39s' ''
 while true; do
   read -r monitor_choice
   if [[ "$monitor_choice" =~ ^[0-9]+$ ]] && (( monitor_choice >= 1 && monitor_choice <= ${#type_of_monitor[@]} )); then break; fi
@@ -124,46 +124,49 @@ done
 if [ "${CRT_KEEP_GEOMETRY}" = 1 ]; then
   echo "	Boot resolutions while keeping custom geometry:"
 else
-  echo "	Information for monitor ${monitor_info[0]}:"
+  center_text "Information for monitor ${monitor_info[0]}:"
 fi
 if (( has_disabled_resolution )); then
-  b71; echo "##             NOTE: 240p BOOT / ES THEME NOT SUPPORTED              ##"; e71
-  echo "## WHY THIS IS DISABLED                                              ##"
-  echo "##  We have not found an EmulationStation theme that renders         ##"
-  echo "##  correctly at 240p vertical. Choosing 240p as boot / ES           ##"
-  echo "##  resolution breaks the UI; we cannot fix that in this script.     ##"; e71
-  echo "## WHAT THIS DOES NOT CHANGE                                         ##"
-  echo "##  Switchres still resolution-switches to 240p on game launch       ##"
-  echo "##  when the emulator and game support it. In-game 240p is OK.       ##"; e71
-  echo "## FUTURE STATE                                                      ##"
-  echo "##  When a working 240p-capable EmulationStation theme exists,       ##"
-  echo "##  this option will be re-enabled. Until then it stays disabled.    ##"; e71
-  echo "## SUPPORT POLICY                                                    ##"
-  echo "##  We will not provide Discord support for 240p boot / ES issues.   ##"
-  echo "##  Workarounds to force 240p are discouraged and unsupported.       ##"
-  echo "##  Contributions of a working 240p EmulationStation theme are       ##"
-  echo "##  very welcome.                                                    ##"; b71; echo ""
+  b71; center "NOTE: 240p BOOT / ES THEME NOT SUPPORTED"; e71
+  center "WHY THIS IS DISABLED"
+  center "We have not found an EmulationStation theme that renders"
+  center "correctly at 240p vertical. Choosing 240p as boot / ES"
+  center "resolution breaks the UI; we cannot fix that in this script."; e71
+  center "WHAT THIS DOES NOT CHANGE"
+  center "Switchres still resolution-switches to 240p on game launch"
+  center "when the emulator and game support it. In-game 240p is OK."; e71
+  center "FUTURE STATE"
+  center "When a working 240p-capable EmulationStation theme exists,"
+  center "this option will be re-enabled. Until then it stays disabled."; e71
+  center "SUPPORT POLICY"
+  center "We will not provide Discord support for 240p boot / ES issues."
+  center "Workarounds to force 240p are discouraged and unsupported."
+  center "Contributions of a working 240p EmulationStation theme are"
+  center "very welcome."; b71; echo ""
 fi
+enabled_count=0
+declare -a choice_idx=()
 for ((i = 1; i <= max_choice; i++)); do
   if (( is_disabled[i] )); then
-    printf "						%s\n" "$(printf "   : %s   %b[DISABLED: 240p boot/ES theme not supported]%b" "${monitor_info[i]}" "${YELLOW}" "${NOCOLOR}")"
-  else printf "						%s\n" "$(printf "%2d : %s" "$i" "${monitor_info[i]}")"; fi
+    printf "    %s   %b[NOT AVAILABLE: 240p boot/ES theme not supported]%b\n" "${monitor_info[i]}" "${YELLOW}" "${NOCOLOR}"
+  else
+    enabled_count=$((enabled_count + 1)); choice_idx[enabled_count]=$i
+    printf "%2d : %s\n" "$enabled_count" "${monitor_info[i]}"
+  fi
 done
-echo ""; b71; echo "##       Make your choice for the EDID Resolution                    ##"
-echo "##       (Disabled entries cannot be selected.)                      ##"; b71
-echo -n "                                  "
+(( enabled_count > 0 )) || { echo "No selectable resolutions for this monitor."; exit 1; }
+echo ""; b71; center "Make your choice for the EDID Resolution"
+center "(Unavailable resolutions are not listed as choices.)"; b71
+printf '%39s' ''
 while true; do
   read -r EDID_resolution_choice
-  if [[ "$EDID_resolution_choice" =~ ^[0-9]+$ ]] && (( EDID_resolution_choice >= 1 && EDID_resolution_choice <= max_choice )); then
-    if (( is_disabled[EDID_resolution_choice] == 1 )); then
-      echo -n "That resolution is disabled (240p boot/ES theme not supported). Pick another number: "; continue
-    fi
+  if [[ "$EDID_resolution_choice" =~ ^[0-9]+$ ]] && (( EDID_resolution_choice >= 1 && EDID_resolution_choice <= enabled_count )); then
     break
   fi
-  echo -n "Invalid choice. Please enter a number between 1 and ${max_choice}: "
+  echo -n "Invalid choice. Please enter a number between 1 and ${enabled_count}: "
 done
-EDID_resolution=${monitor_info[EDID_resolution_choice]}
-echo -e "				Your choice is :  ${GREEN}$EDID_resolution${NOCOLOR}"
+EDID_resolution=${monitor_info[choice_idx[EDID_resolution_choice]]}
+center_text "Your choice is :  ${GREEN}$EDID_resolution${NOCOLOR}"
 CRT_BOOTRES_MONITOR_TYPE="$monitor_firmware"
 # Keep the original base monitor identity used by the Geometry tool when
 # preserving an already calibrated monitor custom profile.
@@ -224,4 +227,4 @@ monitor_name_MAME=$monitor_firmware; echo "monitor mame = $monitor_name_MAME" >>
 Name_VideoModes="videomodes.conf_"$monitor_firmware
 if [ "${CRT_KEEP_GEOMETRY}" = 1 ]; then Name_VideoModes="videomodes.conf_generic_15"; fi
 boot_resolution="e"
-echo -n -e "                       PRESS ${BLUE}ENTER${NOCOLOR} TO CONTINUE "; read; echo
+press_enter_centered; echo

@@ -2,7 +2,7 @@
 # boot-custom.sh, Phase 2 overlay save, then reboot (or power-off for dual-boot).
 # Read-only install check. Source only after Confirm.
 if [ ! -f "$V44_DIR/verify/install.sh" ] || [ -L "$V44_DIR/verify/install.sh" ]; then
-  err_box "Installer verification helper missing or unsafe; installation remains pending."
+  err_box "Verifier helper missing or unsafe; installation remains pending."
   exit 1
 fi
 source "$V44_DIR/verify/install.sh" || exit 1
@@ -114,7 +114,7 @@ if [ "$IS_PHASE2" = true ]; then
       log_event ERROR 24_finish phase2_marker_clear outcome failed || :
     fi
     verify_abort phase2_marker_clear_failed FINAL || :
-    err_box "CRT overlay saved but Phase 2 marker could not be cleared. Installation remains pending."
+    err_box "Overlay saved; Phase 2 marker not cleared. Installation pending."
     exit 1
   fi
   if declare -F log_event >/dev/null 2>&1; then
@@ -159,7 +159,7 @@ if [ "$IS_PHASE2" = true ]; then
   box_center "${GREEN}${BOLD}CRT Mode is now ready.${NOCOLOR}"
   box_center ""
   box_center "Please ${BOLD}${YELLOW}power off${NOCOLOR} your system and then power it back on."
-  box_center "Do ${BOLD}NOT${NOCOLOR} use the reboot option — a full power cycle is required"
+  box_center "Do ${BOLD}NOT${NOCOLOR} use the reboot option - a full power cycle is required"
   box_center "so the CRT kernel and overlay load correctly."
   box_center "Wait to turn on your monitor until Batocera has fully loaded."
   box_center ""; box_hash; box_center ""

@@ -1,7 +1,7 @@
 # Batocera-CRT-Script v44 - step 17: boot config
 # /boot/batocera-boot.conf (drivers, es.resolution, splash) and syslinux.cfg
 # (dual-boot: LABEL crt APPEND only; single boot: rendered from the template).
-b71; echo "##               mount -o remount,rw /boot                          ##" | tee -a "$CRT_LOG"; b71
+b71; center "mount -o remount,rw /boot" | tee -a "$CRT_LOG"; b71
 write_run 17_boot_config boot_remount_rw mount -o remount,rw /boot
 if [ ! -f /boot/batocera-boot.conf.bak ]; then
   write_run 17_boot_config boot_conf_backup cp /boot/batocera-boot.conf /boot/batocera-boot.conf.bak

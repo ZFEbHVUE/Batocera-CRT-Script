@@ -37,4 +37,4 @@ if [ "$CRT_Freq" == "31KHz" ]; then
 	dotclock_min=25.0
 	dotclock_min_mame=$dotclock_min
 fi
-echo -n -e "                       PRESS ${BLUE}ENTER${NOCOLOR} TO CONTINUE "; read; echo
+press_enter_centered; echo

@@ -116,9 +116,9 @@ if [ -n "${AMD_CARD_INDEX:-}" ]; then
     else echo "Sea Islands under radeon: OK for interlace." >> "$CRT_LOG"; fi
   fi
 else echo "Sea Islands check skipped (helper functions missing or no AMD card bound)" >> "$CRT_LOG"; fi
-b71; echo "##                         CRT Output Selected                       ##"; b71; echo
-echo -e "   You have chosen output name:  ${GREEN}${video_output}${NOCOLOR}"
-echo "  -> Owner: card${AMD_CARD_INDEX} (${AMD_PCI_ADDR}) | ${DISPLAY_ENGINE}${DISPLAY_VERSION:+ ${DISPLAY_VERSION}} | AMD_IS_APU=${AMD_IS_APU}" | tee -a "$CRT_LOG"
-echo "   This connector will remain enabled; all others will be ignored via Xorg."; echo; b71; echo
-echo -n -e "   PRESS ${BLUE}ENTER${NOCOLOR} TO CONTINUE "; read -r
+b71; center "CRT Output Selected"; b71; echo
+center_text "You have chosen output name:  ${GREEN}${video_output}${NOCOLOR}"
+center_text "-> Owner: card${AMD_CARD_INDEX} (${AMD_PCI_ADDR}) | ${DISPLAY_ENGINE}${DISPLAY_VERSION:+ ${DISPLAY_VERSION}} | AMD_IS_APU=${AMD_IS_APU}" | tee -a "$CRT_LOG"
+center_plain "This connector will remain enabled; all others will be ignored via Xorg."; echo; b71; echo
+press_enter_centered; echo
 echo "CRT output selected: ${video_output}" | tee -a "$CRT_LOG"

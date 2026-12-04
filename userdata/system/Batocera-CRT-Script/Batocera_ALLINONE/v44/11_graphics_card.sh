@@ -57,7 +57,7 @@ if echo "$selected_card" | grep -qi 'r9' && echo "$selected_card" | grep -q '380
   done
   if [ "$found_any" -eq 1 ] && [ "$need_fix" -eq 0 ]; then
     hbox "${GREEN}This discrete dGPU/APU is ready for 15KHz${NOCOLOR}"
-	prompt_centered_tty "PRESS ${BLUE}ENTER${NOCOLOR} TO CONTINUE TO SCANNING OUTPUTS. THIS MAY TAKE UP TO 20-30 SECONDS. PLEASE WAIT)"
+	prompt_centered_tty "PRESS ${BLUE}ENTER${NOCOLOR} TO CONTINUE TO SCANNING OUTPUTS (20-30 SECONDS, PLEASE WAIT)"
   else
     box_hash
     if [ "$found_any" -eq 0 ]; then
@@ -203,7 +203,7 @@ process_card_prescan() {
     echo "Engine detect: read_engine_anywhere OK for card${IDX}: ${OUT_ENGINE} ${OUT_VERSION}" >> "$CRT_LOG"
     DISPLAY_ENGINE="$OUT_ENGINE"; DISPLAY_VERSION="$OUT_VERSION"
   else
-    echo "Engine detect: FAILED for card${IDX} — leaving NONE (check debugfs + grep patterns)" >> "$CRT_LOG"
+    echo "Engine detect: FAILED for card${IDX} - leaving NONE (check debugfs + grep patterns)" >> "$CRT_LOG"
     DISPLAY_ENGINE="NONE"; DISPLAY_VERSION=""
   fi
   if [[ $AMD_IS_APU -ne 1 ]]; then

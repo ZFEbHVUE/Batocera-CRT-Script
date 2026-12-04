@@ -1,45 +1,43 @@
 # Batocera-CRT-Script v44 - step 14: rotation
 # Physical screen rotation and EmulationStation orientation -> per-emulator rotation values.
-echo ""; b71; echo "##                          ROTATING SCREEN                          ##"; e71
-echo "##       SET THE ACTUAL PHYSICAL ORIENTATION OF YOUR MONITOR         ##"
-echo "##         AND THE DIRECTION OF ROTATION (HORIZONTAL ↔ VERTICAL)     ##"; e71
-echo "##   If you use your monitor normally (no physical rotation),        ##"
-echo "##   select: NONE                                                    ##"; e71
-echo "##                           IMPORTANT                               ##"; e71
-echo "##   ┌──────────────────────────────┐                                 ##"
-echo "##   │        EMULATOR NOTES        │                                 ##"
-echo "##   └──────────────────────────────┘                                 ##"; e71
-echo "##   ● MAME (GroovyMAME): Works for all horizontal and vertical       ##"
-echo "##     games automatically on any screen orientation.                ##"; e71
-echo "##   ● FBNeo:                                                        ##"
-echo "##       - Horizontal screen → Horizontal games (no rotation)        ##"
-echo "##                              Vertical games (rotated)             ##"
-echo "##       - Vertical screen   → Horizontal games (rotated)            ##"
-echo "##                              Vertical games (no rotation)         ##"; e71
-echo "##   ● Libretro cores: Works for all horizontal games.               ##"
-echo "##     Some TATE (vertical) modes may have rotation issues.          ##"; e71
-echo "##   ● Standalone emulators: Works for horizontal games on           ##"
-echo "##     rotated screens. Some vertical modes may show bugs.           ##"; e71
-echo "##   ● Future Pinball: Works correctly in both horizontal and         ##"
-echo "##     vertical (portrait) display modes.                            ##"; e71
-echo "##   These options allow you to play classic horizontal games on     ##"
-echo "##   vertical monitors — with or without rotation — across           ##"
-echo "##   various emulators. Remember: by default, emulators run          ##"
-echo "##   in horizontal mode (no rotation).                               ##"; e71
-echo "##   Only GroovyMAME automatically detects whether a game is         ##"
-echo "##   horizontal or vertical and adjusts rotation accordingly.        ##"; e71; b71; echo ""
+echo ""; b71; center "ROTATING SCREEN"; e71
+center "SET THE ACTUAL PHYSICAL ORIENTATION OF YOUR MONITOR"
+center "AND THE DIRECTION OF ROTATION (HORIZONTAL <-> VERTICAL)"; e71
+center "If you use your monitor normally (no physical rotation),"
+center "select: NONE"; e71
+center "IMPORTANT"; e71
+center "EMULATOR NOTES"; e71
+center "* MAME (GroovyMAME): Works for all horizontal and vertical"
+center "games automatically on any screen orientation."; e71
+center "* FBNeo:"
+center "- Horizontal screen -> Horizontal games (no rotation)"
+center "Vertical games (rotated)"
+center "- Vertical screen   -> Horizontal games (rotated)"
+center "Vertical games (no rotation)"; e71
+center "* Libretro cores: Works for all horizontal games."
+center "Some TATE (vertical) modes may have rotation issues."; e71
+center "* Standalone emulators: Works for horizontal games on"
+center "rotated screens. Some vertical modes may show bugs."; e71
+center "* Future Pinball: Works correctly in both horizontal and"
+center "vertical (portrait) display modes."; e71
+center "These options allow you to play classic horizontal games on"
+center "vertical monitors - with or without rotation - across"
+center "various emulators. Remember: by default, emulators run"
+center "in horizontal mode (no rotation)."; e71
+center "Only GroovyMAME automatically detects whether a game is"
+center "horizontal or vertical and adjusts rotation accordingly."; e71; b71; echo ""
 declare -a Screen_rotating=( "None" "Clockwise" "Counter-Clockwise" )
-for var in "${!Screen_rotating[@]}" ; do echo "			$((var+1)) : ${Screen_rotating[$var]}" | tee -a "$CRT_LOG"; done
-echo ""; b71; echo "##       Make your choice for the sens of your rotation screen       ##" | tee -a "$CRT_LOG"; b71
+for var in "${!Screen_rotating[@]}" ; do echo "$((var+1)) : ${Screen_rotating[$var]}" | tee -a "$CRT_LOG"; done
+echo ""; b71; center "Make your choice for the sens of your rotation screen" | tee -a "$CRT_LOG"; b71
 pick Screen_rotating_choice $((var+1))
 Rotating_screen=${Screen_rotating[$Screen_rotating_choice-1]}
-echo -e "                    Your choice is : ${GREEN} $Rotating_screen${NOCOLOR}" | tee -a "$CRT_LOG"; echo ""; b71
-echo "##                     EMULATIONSTATION ORIENTATION                  ##"
-echo "##                  MONITOR SETUP (FROM HORIZONTAL)                  ##"; e71
-echo "##  HORIZONTAL (Default)             →  NORMAL     (0°)              ##"
-echo "##  VERTICAL (Counter-Clockwise)     →  TATE90     (90°)             ##"
-echo "##  HORIZONTAL (Upside Down)         →  INVERTED   (180°)            ##"
-echo "##  VERTICAL (Clockwise)             →  TATE270    (270° or -90°)    ##"; e71; b71; echo ""
+center_text "Your choice is : ${GREEN} $Rotating_screen${NOCOLOR}" | tee -a "$CRT_LOG"; echo ""; b71
+center "EMULATIONSTATION ORIENTATION"
+center "MONITOR SETUP (FROM HORIZONTAL)"; e71
+center "HORIZONTAL (Default)             ->  NORMAL     (0 deg)"
+center "VERTICAL (Counter-Clockwise)     ->  TATE90     (90 deg)"
+center "HORIZONTAL (Upside Down)         ->  INVERTED   (180 deg)"
+center "VERTICAL (Clockwise)             ->  TATE270    (270 deg or -90 deg)"; e71; b71; echo ""
 declare -a ES_orientation=( "NORMAL" "TATE90" "INVERTED" "TATE270" )
 if ([ "$TYPE_OF_CARD" == "NVIDIA" ]&&[ "$Drivers_Nvidia_CHOICE" == "Nvidia_Drivers" ]); then
 	declare -a display_rotation=( "normal" "normal" "normal" "normal" )
@@ -78,13 +76,13 @@ else
 		*) echo "problems of choice of rotation" ;;
 	esac
 fi
-for var in "${!ES_orientation[@]}" ; do echo "			$((var+1)) : ${ES_orientation[$var]}" | tee -a "$CRT_LOG"; done
-echo ""; b71; echo "##              Select your EmulationStation orientation             ##"
-echo "##        (Choose the position that matches your monitor setup)      ##"; b71
+for var in "${!ES_orientation[@]}" ; do echo "$((var+1)) : ${ES_orientation[$var]}" | tee -a "$CRT_LOG"; done
+echo ""; b71; center "Select your EmulationStation orientation"
+center "(Choose the position that matches your monitor setup)"; b71
 pick es_rotation_choice $((var+1))
 ES_rotation=${ES_orientation[$es_rotation_choice-1]}; display_rotate=${display_rotation[$es_rotation_choice-1]}
 display_mame_rotate=${display_mame_rotation[$es_rotation_choice-1]}
 display_libretro_rotate=${display_libretro_rotation[$es_rotation_choice-1]}
 display_standalone_rotate=${display_standalone_rotation[$es_rotation_choice-1]}
 display_fbneo_rotate=${display_fbneo_rotation[$es_rotation_choice-1]}
-echo -e "                    Your choice is :  ${GREEN}$ES_rotation${NOCOLOR}" | tee -a "$CRT_LOG"
+center_text "Your choice is :  ${GREEN}$ES_rotation${NOCOLOR}" | tee -a "$CRT_LOG"

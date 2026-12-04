@@ -8,6 +8,7 @@ read_review_choice() {
     box_center "2  ${1}"
     box_center "3  Cancel"
     box_empty
+    printf '%39s' ''
     if [ -e /dev/tty ]; then
       IFS= read -r choice </dev/tty || choice=""
     else IFS= read -r choice || choice=""; fi
@@ -55,6 +56,7 @@ ask_keep_es_position() {
     box_center "1  Keep this menu position"
     box_center "2  Reset the menu position"
     box_empty
+    printf '%39s' ''
     if [ -e /dev/tty ]; then
       IFS= read -r choice </dev/tty || choice=""
     else IFS= read -r choice || choice=""; fi
@@ -65,10 +67,32 @@ ask_keep_es_position() {
     esac
   done
 }
+# Review table: labels and values are left-aligned; the colons line up in one column. Rows are collected with rv_add, then printed by rv_print.
+rv_l=(); rv_v=()
+rv_add() { rv_l+=("$1"); rv_v+=("$2"); }
+rv_print() {
+  local i v pre line first w=51   # 23 columns of label, 51 for the value; each value row is chunked to fit
+  for i in "${!rv_l[@]}"; do
+    v="${rv_v[i]}"
+    if [ -n "${rv_l[i]}" ]; then pre="$(printf '%-20s: ' "${rv_l[i]}")"; else pre="$(printf '%23s' '')"; fi
+    first=1
+    while :; do
+      if (( first )); then line="${pre}${v:0:$w}"; first=0
+      else line="$(printf '%23s' '')${v:0:$w}"; fi
+      box_left "$line"
+      v="${v:$w}"
+      [ -z "$v" ] && break
+    done
+  done
+  rv_l=(); rv_v=()
+}
 review_crt_plan() {
   hbox "Review the CRT install"
   box_empty
-  box_center "Card: ${selected_card:-unknown}  (${TYPE_OF_CARD:-unknown})"
+  local _card_name="${selected_card:-unknown}" _card_type="(${TYPE_OF_CARD:-unknown})"
+  local _card_room=$(( BOX_IN - 8 - ${#_card_type} ))  # "Card: " + "  " + type must fit the 74-column box
+  [ "${#_card_name}" -gt "$_card_room" ] && _card_name="${_card_name:0:$_card_room}"
+  box_center "Card: ${_card_name}  ${_card_type}"
   if [ -n "${Drivers_Nvidia_CHOICE:-}" ] && [ "${Drivers_Nvidia_CHOICE}" != "NONE" ]; then
     box_center "Driver: ${Drivers_Nvidia_CHOICE} ${Drivers_Name_Nvidia_CHOICE:-}"
   fi
@@ -76,30 +100,36 @@ review_crt_plan() {
   if [ "${polling_rate:-}" = "usbhid.jspoll=1 xpad.cpoll=1" ]; then
     usb_poll="On"
   fi
-  box_center "Output: ${video_output:-unset}"
+  rv_l=(); rv_v=()
+  rv_add "Output" "${video_output:-unset}"
   if [ "${CRT_KEEP_GEOMETRY:-0}" = 1 ]; then
-    box_center "Monitor Profile: custom"
-    box_center "Geometry: Keep your adjustments"
-    if [ -n "${CRT_GEOMETRY_RANGES:-}" ]; then
-      while IFS= read -r _range; do
-        [ -n "$_range" ] && printf '%s\n' "$_range" | _log_tee
-      done <<EOF
-${CRT_GEOMETRY_RANGES}
-EOF
-    fi
+    rv_add "Monitor Profile" "custom"
+    rv_add "Geometry" "Keep your adjustments"
   else
-    box_center "Monitor Profile: ${monitor_firmware:-unset}"
+    rv_add "Monitor Profile" "${monitor_firmware:-unset}"
   fi
-  box_center "Boot Resolution: ${EDID_resolution:-unset}"
-  box_center "Rotation: ${Rotating_screen:-unset}"
-  box_center "ES Orientation: ${ES_rotation:-unset}"
-  box_center "USB Fast Polling: ${usb_poll}"
-  local encoders="None"
+  rv_add "Boot Resolution" "${EDID_resolution:-unset}"
+  rv_add "Rotation" "${Rotating_screen:-unset}"
+  rv_add "ES Orientation" "${ES_rotation:-unset}"
+  rv_add "USB Fast Polling" "${usb_poll}"
+  rv_add "GunCon2 Calibration" "${Guncon2_x:-320}x${Guncon2_y:-240}@${Guncon2_freq:-60}"
   if declare -p CRT_ENCODER_NAMES >/dev/null 2>&1 && [ "${#CRT_ENCODER_NAMES[@]}" -gt 0 ]; then
-    encoders="${CRT_ENCODER_NAMES[*]}"
+    local _enc_i=0 _enc
+    for _enc in "${CRT_ENCODER_NAMES[@]}"; do
+      if [ "$_enc_i" -eq 0 ]; then rv_add "USB Encoders" "$_enc"; else rv_add "" "$_enc"; fi
+      _enc_i=$((_enc_i + 1))
+    done
+  else
+    rv_add "USB Encoders" "None"
   fi
-  box_center "USB Encoders: ${encoders}"
-  box_center "GunCon2 Calibration: ${Guncon2_x:-320}x${Guncon2_y:-240}@${Guncon2_freq:-60}"
+  rv_print
+  if [ "${CRT_KEEP_GEOMETRY:-0}" = 1 ] && [ -n "${CRT_GEOMETRY_RANGES:-}" ]; then
+    while IFS= read -r _range; do
+      [ -n "$_range" ] && printf '%s\n' "$_range" | _log_tee
+    done <<RANGES_END
+${CRT_GEOMETRY_RANGES}
+RANGES_END
+  fi
   ask_keep_es_position
   box_empty
   if [ "${IS_PHASE2:-false}" = true ]; then

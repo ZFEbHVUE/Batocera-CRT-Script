@@ -155,7 +155,7 @@ EOF
   else box_center "Saved HD monitor list."; fi
 }
 backup_once() {
-  msg "==> Preparing first-run BACKUP…"; mkdir -p "$BACKUP_ROOT"; local ok_count=0 miss_count=0
+  msg "==> Preparing first-run BACKUP..."; mkdir -p "$BACKUP_ROOT"; local ok_count=0 miss_count=0
   for f in "${FILES_TO_HANDLE[@]}"; do
     local dst="$BACKUP_ROOT$f"
     if make_parent_and_copy_preserve "$f" "$dst"; then
@@ -181,10 +181,10 @@ backup_once() {
   box_center "Your games and save files are not touched."; box_empty
   box_center "Captured files: ${GREEN}${ok_count}${NOCOLOR}   Missing/skipped: ${YELLOW}${miss_count}${NOCOLOR}"
   box_center "Restore checkpoint: ${BLUE}${CHECK_FILE}${NOCOLOR}"; box_hash
-  prompt_centered_tty "Press ${BLUE}ENTER${NOCOLOR} to continue…"
+  prompt_centered_tty "Press ${BLUE}ENTER${NOCOLOR} to continue..."
 }
 remount_boot_rw() {
-  msg "==> Remounting /boot as read-write…"; mount -o remount,rw /boot 2>/dev/null || true
+  msg "==> Remounting /boot as read-write..."; mount -o remount,rw /boot 2>/dev/null || true
 }
 prompt_when_backup_exists() {
   local LOG_FILE="${CRT_LOG}"; box_hash; box_center "${BOLD}A backup was found${NOCOLOR}"; box_empty
@@ -193,18 +193,19 @@ prompt_when_backup_exists() {
   box_center "Your games and save files will ${GREEN}NOT${NOCOLOR} be deleted."; box_hash; local choice=""
   while :; do
     box_empty; box_center "Your choice (1) Enter or (2) Restore [1/2]:"; box_empty
+    printf '%39s' ''
     if [ -e /dev/tty ]; then
       IFS= read -r choice </dev/tty || choice=""
     else IFS= read -r choice || choice=""; fi
     printf "backup menu choice: %s\n" "${choice}" >> "$LOG_FILE"; choice="${choice:-1}"
     case "$choice" in
       1)
-        box_center "Proceeding with installation/setup…"; printf "Proceeding with installation/setup…\n" >> "$LOG_FILE"
+        box_center "Proceeding with installation/setup..."; printf "Proceeding with installation/setup...\n" >> "$LOG_FILE"
         BACKUP_CHOICE="1"; printf "\n"
         return 0 ;;
       2)
-        box_center "Restoring stock Batocera (removing the Script)…"
-        printf "Restoring stock Batocera (removing the Script)…\n" >> "$LOG_FILE"; restore_all
+        box_center "Restoring stock Batocera (removing the Script)..."
+        printf "Restoring stock Batocera (removing the Script)...\n" >> "$LOG_FILE"; restore_all
         exit 1 ;;
       *)
         box_empty; box_center "Please press 1 (or ENTER) to continue, or 2 to restore."
