@@ -127,11 +127,7 @@ global.retroarch.menu_enable_widgets=false
 global.retroarch.crt_switch_resolution=4
 ###################################################
 EOF
-if [ "$dotclock_min" == "25.0" ]; then
-	echo "global.retroarch.crt_switch_resolution_super=$super_width" >> "$file_BatoceraConf" || write_abort 22_batocera_conf ra_superwidth_write "$?"
-else
-  echo "global.retroarch.crt_switch_resolution_super=0" >> "$file_BatoceraConf" || write_abort 22_batocera_conf ra_superwidth_write "$?"
-fi
+echo "global.retroarch.crt_switch_resolution_super=0" >> "$file_BatoceraConf" || write_abort 22_batocera_conf ra_superwidth_write "$?"
 cat >> "$file_BatoceraConf" <<EOF || write_abort 22_batocera_conf required_settings_append "$?"
 ###################################################
 #  RETROARCH — CRT HI-RES MENU (ENABLED)
@@ -236,7 +232,7 @@ case $Version_of_batocera in
 			write_run 22_batocera_conf mame_dir_create mkdir -p /userdata/system/configs/mame/ini
 		elif [ ! -d "/userdata/system/configs/mame/ini" ];then write_run 22_batocera_conf mame_ini_dir_create mkdir -p /userdata/system/configs/mame/ini; fi
 		write_run 22_batocera_conf mame_initial_ini_move mv /usr/bin/mame/*.ini /userdata/system/configs/mame/
-		write_run 22_batocera_conf mame_switchres_generate sed -e "s/\[monitor-name\]/$monitor_name_MAME/g" -e "s/\[super_width_mame\]/$super_width_mame/g" -e "s/\[dotclock_min_mame\]/$dotclock_min_mame/g" \
+		write_run 22_batocera_conf mame_switchres_generate sed -e "s/\[monitor-name\]/$monitor_name_MAME/g" -e "s/\[dotclock_min_mame\]/$dotclock_min_mame/g" \
 			"$CRTD"//Mame_configs/mame.ini-switchres-generic-v36 > /userdata/system/configs/mame/mame.ini \
       || write_abort 22_batocera_conf mame_switchres_render "$?"
 		write_run 22_batocera_conf mame_switchres_permissions chmod 644 /userdata/system/configs/mame/mame.ini
@@ -331,8 +327,8 @@ case $es_rotation_choice in 1|2|3|4)
 	case $Rotating_screen in None) _tr=1 ;; Clockwise) _tr=2 ;; Counter-Clockwise) _tr=3 ;; *) _tr= ;; esac
 	if [ -n "$_tr" ]; then
 		if (( es_rotation_choice % 2 )); then _tk=vertical; else _tk=horizont; fi
-		_sw=super_width_$_tk _il=interlace_$_tk _dc=dotclock_min_$_tk
-		write_run 22_batocera_conf mame_tate_generate sed -e "s/\[$_sw\]/${!_sw}/g" -e "s/\[$_il\]/${!_il}/g" -e "s/\[$_dc\]/${!_dc}/g" \
+		_il=interlace_$_tk _dc=dotclock_min_$_tk
+		write_run 22_batocera_conf mame_tate_generate sed -e "s/\[$_il\]/${!_il}/g" -e "s/\[$_dc\]/${!_dc}/g" \
 			"${CRTD}/Mame_configs/Mame_TATE/${_tk}_${tate_tpl[3*(es_rotation_choice-1)+_tr-1]}.ini" > "/userdata/system/configs/mame/ini/$_tk.ini" \
       || write_abort 22_batocera_conf mame_tate_render "$?"
 	else echo "Problems of rotation_choice"; fi

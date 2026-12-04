@@ -32,14 +32,12 @@ case "$Version_of_batocera" in
       [[ -s "${CRT_GEOMETRY_SNAPSHOT:-}" && ! -L "${CRT_GEOMETRY_SNAPSHOT:-}" ]] || write_abort 18_system_files custom_geometry_snapshot_missing 1
       write_generate 18_system_files switchres_preserved 755 /etc/switchres.ini \
         sed -e "s/^[[:space:]]*dotclock_min[[:space:]].*/    dotclock_min              $dotclock_min/" \
-            -e "s/^[[:space:]]*super_width[[:space:]].*/\tsuper_width               $super_width/" \
             -e "s/^[[:space:]]*interlace_force_even[[:space:]].*/        interlace_force_even      $IFE/" \
             "$CRT_GEOMETRY_SNAPSHOT"
-      echo "Kept custom geometry. Wrote dotclock ${dotclock_min} and super-res ${super_width}." >> "$CRT_LOG" || :
+      echo "Kept custom geometry. Wrote dotclock ${dotclock_min}." >> "$CRT_LOG" || :
     else
       write_generate 18_system_files switchres_render 755 /etc/switchres.ini \
         sed -e "s/\[monitor-name\]/$monitor_name_MAME/g" \
-            -e "s/\[super_width\]/$super_width/g" \
             -e "s/\[dotclock_min_value\]/$dotclock_min/g" \
             -e "s/.*interlace_force_even   .*/        interlace_force_even      $IFE/" \
             "$CRTD/etc_configs/switchres.ini-generic-v36"

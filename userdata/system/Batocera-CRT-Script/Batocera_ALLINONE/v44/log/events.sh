@@ -71,14 +71,6 @@ log_confirmed_settings() {
       log_event INFO installer "confirmed_${clock_name}" operation unspecified || :
     fi
   done
-  for width_name in super_width super_width_mame; do
-    width_value=${!width_name:-}
-    if [[ "$width_value" =~ ^[0-9]{1,6}$ ]]; then
-      log_event INFO installer "confirmed_${width_name}" pixels "$width_value" || :
-    else
-      log_event INFO installer "confirmed_${width_name}" operation unspecified || :
-    fi
-  done
   if [[ "${Guncon2_x:-}" =~ ^[0-9]{1,6}$ && "${Guncon2_y:-}" =~ ^[0-9]{1,6}$ && "${Guncon2_freq:-}" =~ ^[0-9]{1,3}$ ]]; then
     log_event INFO installer confirmed_guncon2_resolution pixels "${Guncon2_x}" || :
     log_event INFO installer confirmed_guncon2_height pixels "${Guncon2_y}" || :

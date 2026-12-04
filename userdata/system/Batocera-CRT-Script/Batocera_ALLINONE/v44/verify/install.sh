@@ -109,8 +109,8 @@ verify_switchres() {
     verify_check 'Switchres monitor' PASS 'matches confirmed monitor'
   else verify_check 'Switchres monitor' FAIL 'mismatched or duplicate monitor'; fi
   local key expected
-  for key in super_width dotclock_min interlace_force_even; do
-    case "$key" in super_width) expected="${super_width:-}";; dotclock_min) expected="${dotclock_min:-}";; interlace_force_even) expected="${IFE:-}";; esac
+  for key in dotclock_min interlace_force_even; do
+    case "$key" in dotclock_min) expected="${dotclock_min:-}";; interlace_force_even) expected="${IFE:-}";; esac
     if [[ -n "$expected" ]] && awk -v k="$key" -v wanted="$expected" '
        /^[[:space:]]*(#|;|$)/ {next}
        $1==k {n++; if($2!=wanted)bad=1}
@@ -337,7 +337,6 @@ verify_generated() {
       -e "s/\[card_display\]/${video_modeline:-}/g" -e "s/\[es_resolution\]/$first_res/g"
   verify_render 'MAME Switchres config' Mame_configs/mame.ini-switchres-generic-v36 /userdata/system/configs/mame/mame.ini \
       -e "s/\[monitor-name\]/${monitor_name_MAME:-}/g" \
-      -e "s/\[super_width_mame\]/${super_width_mame:-}/g" \
       -e "s/\[dotclock_min_mame\]/${dotclock_min_mame:-}/g"
   # The TATE variant depends on both ES orientation and chosen physical rotation.
   local choice="${es_rotation_choice:-}" rot="${Rotating_screen:-}" dir=''
@@ -347,9 +346,8 @@ verify_generated() {
     (( choice % 2 == 0 )) && axis=horizont
     local -a tate=(normal clockwise counter-clockwise inverted counter-clockwise clockwise inverted clockwise counter-clockwise normal clockwise counter-clockwise)
     local tpl="${tate[3*(choice-1)+dir-1]}"
-    local swvar="super_width_$axis" ilvar="interlace_$axis" dcvar="dotclock_min_$axis"
+    local ilvar="interlace_$axis" dcvar="dotclock_min_$axis"
     verify_render 'selected MAME TATE configuration' "Mame_configs/Mame_TATE/${axis}_${tpl}.ini" "/userdata/system/configs/mame/ini/$axis.ini" \
-      -e "s/\[$swvar\]/${!swvar:-}/g" \
       -e "s/\[$ilvar\]/${!ilvar:-}/g" \
       -e "s/\[$dcvar\]/${!dcvar:-}/g"
   else verify_check 'selected MAME TATE configuration' FAIL 'missing or invalid rotation selection'; fi
@@ -376,9 +374,8 @@ verify_settings() {
     'fbneo.video_allow_rotate=off'; do
       verify_unique_line "Required CRT config ${item%%=*}" "$file" "$item"
   done
-  local super="0" choice="${es_rotation_choice:-}" rotate=""
-  [[ "${dotclock_min:-}" != 25.0 ]] || super="${super_width:-}"
-  verify_unique_line 'Switchres super width' "$file" "global.retroarch.crt_switch_resolution_super=$super"
+  local choice="${es_rotation_choice:-}" rotate=""
+  verify_unique_line 'Switchres super width' "$file" "global.retroarch.crt_switch_resolution_super=0"
   if [[ "$choice" =~ ^[1-4]$ ]]; then
     verify_unique_line 'ES interface rotation' "$file" "display.rotate=$((choice-1))"
     local -a tate=(none autoror none autorol)

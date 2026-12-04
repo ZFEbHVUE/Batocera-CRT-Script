@@ -90,12 +90,9 @@ EOF
   else
     box_center "Monitor Profile: ${monitor_firmware:-unset}"
   fi
-  box_center "Dotclock: ${dotclock_min:-unset}"
-  box_center "Super-res: ${super_width:-unset}"
   box_center "Boot Resolution: ${EDID_resolution:-unset}"
   box_center "Rotation: ${Rotating_screen:-unset}"
   box_center "ES Orientation: ${ES_rotation:-unset}"
-  box_center "Advanced: ${DT_SR_Choice:-NO}"
   box_center "USB Fast Polling: ${usb_poll}"
   local encoders="None"
   if declare -p CRT_ENCODER_NAMES >/dev/null 2>&1 && [ "${#CRT_ENCODER_NAMES[@]}" -gt 0 ]; then
