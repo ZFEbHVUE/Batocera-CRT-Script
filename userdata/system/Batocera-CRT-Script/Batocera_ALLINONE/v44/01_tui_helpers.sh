@@ -64,8 +64,8 @@ box_left() { _box_row "$*" l | _log_tee; }
 b71() { printf '%s\n' "$border"; }
 e71() { empty_line; }
 hbox() { box_hash; box_center "$*"; box_hash; }
-ask() { local _a; center_plain_log "Select option 1 to $2:"; read _a
-  while [[ ! ${_a} =~ ^[1-$2]$ ]] && [[ -z ${3:-} || "$_a" != "" ]]; do center_plain_log "Select option 1 to $2:"; read _a; done
+ask() { local _a; center_plain_log "Select option 1 to $2:"; printf '%39s' ''; read _a
+  while [[ ! ${_a} =~ ^[1-$2]$ ]] && [[ -z ${3:-} || "$_a" != "" ]]; do center_plain_log "Select option 1 to $2:"; printf '%39s' ''; read _a; done
   printf -v "$1" '%s' "$_a"; }
 pick() { local _a _m=":"
   case ${3:-} in b) _m=" or ENTER to bypass this configuration:" ;; d) _m=" or press ENTER for default: " ;; esac
@@ -78,6 +78,9 @@ num() { local _a; printf '%39s' ''; read _a
 center_plain_log() { center_plain "$*" | _log_tee; }
 # Centre plain or colour-coded text on the 80-column screen (no frame). Text must fit on one line.
 center_text() { local s="$*" plain pad; plain="$(_box_plain "$s")"; pad=$(( (BOX_W - ${#plain}) / 2 )); [ "$pad" -lt 0 ] && pad=0; printf '%*s%b\n' "$pad" '' "$s"; }
+# Centre an option list as one block: every line gets the same left pad, so the numbers line up.
+center_list() { local s w=0 pad; for s in "$@"; do [ ${#s} -gt "$w" ] && w=${#s}; done
+  pad=$(( (BOX_W - w) / 2 )); [ "$pad" -lt 0 ] && pad=0; for s in "$@"; do printf '%*s%s\n' "$pad" '' "$s"; done; }
 # Centred ENTER prompt; waits for Enter.
 press_enter_centered() { local msg="PRESS ${BLUE}ENTER${NOCOLOR} TO CONTINUE" plain pad; plain="$(_box_plain "$msg")"; pad=$(( (BOX_W - ${#plain}) / 2 )); printf '%*s%b ' "$pad" '' "$msg"; read -r; }
 prompt_centered_tty() {

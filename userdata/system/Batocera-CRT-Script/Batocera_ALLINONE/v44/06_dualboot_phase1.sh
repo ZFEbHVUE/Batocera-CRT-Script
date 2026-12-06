@@ -79,12 +79,13 @@ download_x11_image() {
     else
       rm -f "$part_file"; echo ""; err_box "Download failed"; box_empty
       box_center "No changes have been made to your system."; box_center "Partial file deleted."; box_empty; box_hash
-      echo ""; echo "  (1) Try again with same URL"; echo "  (2) Enter a different URL"; echo "  (3) Exit"; echo ""
-      read -r dl_retry
+      echo ""; center_list "(1) Try again with same URL" "(2) Enter a different URL" "(3) Exit"; echo ""
+      printf '%39s' ''; read -r dl_retry
       case "$dl_retry" in
         1) continue ;;
         2)
-          echo ""; echo "  Paste the direct download link for the X11 image (.img.gz, not .md5):"; echo "  On batocera.org/download, use the PC Older row (x86_64 image, X11 session)."; echo ""
+          echo ""; center_text "Paste the direct download link for the X11 image (.img.gz, not .md5):"
+          center_text "On batocera.org/download, use the PC Older row (x86_64 image, X11 session)."; echo ""
           printf "  URL: "; read -r IMAGE_URL; sanitize_image_url
           filename=$(basename "$IMAGE_URL")
           X11_MD5_URL="${MD5_MIRROR_BASE}/${filename}.md5"
@@ -129,16 +130,15 @@ prompt_image_source() {
         box_center "Image: ${IMAGE_CANDIDATES}  (${fsize})"
         if [ -f "$md5_file" ]; then
           box_center "MD5:   ${md5_file}"; box_empty; box_center "MD5 will be verified against the official Batocera"
-          box_center "checksum before use."; box_empty; box_hash; echo ""; echo "  (1) Use this file"
-          echo "  (2) Download from official server instead"; echo "  (3) Cancel"
+          box_center "checksum before use."; box_empty; box_hash; echo ""
+          center_list "(1) Use this file" "(2) Download from official server instead" "(3) Cancel"
         else
           box_empty; box_center "${RED}MD5 checksum file not found.${NOCOLOR}"
           box_center "You must also transfer the .md5 file from the"
           box_center "Batocera download page to the same location."; box_empty; box_hash; echo ""
-          echo "  (1) Scan again - I have added the .md5 file"; echo "  (2) Download from official server instead"
-          echo "  (3) Cancel"
+          center_list "(1) Scan again - I have added the .md5 file" "(2) Download from official server instead" "(3) Cancel"
         fi
-        echo ""; read -r img_choice
+        echo ""; printf '%39s' ''; read -r img_choice
         case "$img_choice" in
           1)
             if [ ! -f "$md5_file" ]; then continue; fi
@@ -156,14 +156,14 @@ prompt_image_source() {
           i=$((i + 1))
         done
         box_empty; box_center "  ($((count + 1))) Download from official server instead"
-        box_center "  ($((count + 2))) Cancel"; box_hash; echo ""; read -r multi_choice
+        box_center "  ($((count + 2))) Cancel"; box_hash; echo ""; printf '%39s' ''; read -r multi_choice
         if [ "$multi_choice" -ge 1 ] 2>/dev/null && [ "$multi_choice" -le "$count" ]; then
           IMAGE_PATH=$(echo "$IMAGE_CANDIDATES" | sed -n "${multi_choice}p")
           if [ ! -f "${IMAGE_PATH}.md5" ]; then
             echo ""; err_box "MD5 checksum file not found: ${IMAGE_PATH}.md5"
             box_center "Transfer the .md5 file from the Batocera download page"
             box_center "to the same location, then scan again."; box_empty; box_hash; echo ""
-            echo "  Press ENTER to scan again..."; read -r; continue
+            center_text "Press ENTER to scan again..."; read -r; continue
           fi
           return 0
         elif [ "$multi_choice" -eq $((count + 1)) ]; then
@@ -183,8 +183,8 @@ prompt_image_source() {
       box_center "     Mac/Linux: scp FILES root@batocera.local:/userdata/"
       box_center "     USB Drive: copy files to USB, plug into this machine"; box_empty
       box_center "  3. Come back here and select (1) to scan again."; box_empty; box_hash; echo ""
-      echo "  (1) Scan again - I have transferred the file"; echo "  (2) Download from official server"
-      echo "  (3) Exit"; echo ""; read -r nf_choice
+      center_list "(1) Scan again - I have transferred the file" "(2) Download from official server" "(3) Exit"
+      echo ""; printf '%39s' ''; read -r nf_choice
       case "$nf_choice" in
         1) continue ;;
         2) ;;
@@ -192,8 +192,8 @@ prompt_image_source() {
       esac
     fi
     IMAGE_URL="$X11_IMAGE_URL"; hbox "Download X11 Batocera Image"; box_empty; box_center "Image: ${IMAGE_URL}"
-    box_center "MD5:   ${X11_MD5_URL}"; box_empty; box_hash; echo ""; echo "  (1) Yes, download"; echo "  (2) Cancel"
-    echo ""; read -r confirm_dl
+    box_center "MD5:   ${X11_MD5_URL}"; box_empty; box_hash; echo ""; center_list "(1) Yes, download" "(2) Cancel"
+    echo ""; printf '%39s' ''; read -r confirm_dl
     case "$confirm_dl" in
       1)
         check_disk_space
@@ -265,10 +265,10 @@ patch_initrd() {
     err_box "initrd does not contain an init script"; cd /; rm -rf "$workdir"; exit 1
   fi
   local before_count
-  before_count=$(grep -c '/boot_root/boot/' init 2>/dev/null || echo 0)
+  before_count=$(grep -c '/boot_root/boot/' init 2>/dev/null || true)
   write_run 06_dualboot_phase1 initrd_patch_paths sed -i 's|/boot_root/boot/|/boot_root/crt/|g' init
   local after_count
-  after_count=$(grep -c '/boot_root/boot/' init 2>/dev/null || echo 0)
+  after_count=$(grep -c '/boot_root/boot/' init 2>/dev/null || true)
   box_center "Patched ${before_count} path references (${after_count} remaining)"
   write_run 06_dualboot_phase1 initrd_archive_pack bsdtar --format=newc -cf /tmp/initrd-crt.cpio .
   gzip -9 < /tmp/initrd-crt.cpio > /boot/crt/initrd-crt.gz || write_abort 06_dualboot_phase1 initrd_archive_gzip "$?"
@@ -389,8 +389,8 @@ prompt_cleanup_source_image() {
   if [ -f "$md5_file" ]; then box_center "MD5 file:     ${md5_file}"; fi
   box_empty; box_center "The boot files have been extracted successfully."
   box_center "The source image is no longer needed."; box_empty; box_center "Delete it to free up space on /userdata/?"
-  box_empty; box_hash; echo ""; echo "  (1) Yes, delete it - reclaim ${fsize} on /userdata"
-  echo "  (2) No, keep it - useful if you may need to reinstall later"; echo ""; read -r cleanup_choice
+  box_empty; box_hash; echo ""; center_list "(1) Yes, delete it - reclaim ${fsize} on /userdata" \
+    "(2) No, keep it - useful if you may need to reinstall later"; echo ""; printf '%39s' ''; read -r cleanup_choice
   if [ "$cleanup_choice" = "1" ]; then
     rm -f "$IMAGE_PATH"; rm -f "$md5_file"; ok_box "Source image and MD5 file deleted."
   else box_center "Source image kept at: ${IMAGE_PATH}"; fi
@@ -404,12 +404,12 @@ run_phase1() {
   session_phase1_step image_source_selection prompt_image_source || write_abort 06_dualboot_phase1 image_source_selection "$?"
   if ! session_phase1_step image_checksum_check validate_md5; then
     diag_event 06_dualboot_phase1 image_checksum image_checksum_check failed
-    echo ""; echo "  (1) Continue without MD5 verification"; echo "  (2) Abort"; echo ""; read -r md5_choice
+    echo ""; center_list "(1) Continue without MD5 verification" "(2) Abort"; echo ""; printf '%39s' ''; read -r md5_choice
     case "$md5_choice" in
       1) if declare -F log_event >/dev/null 2>&1; then
            log_event WARN 06_dualboot_phase1 image_checksum_override outcome skipped reason user_override || :
          fi
-         echo "  Proceeding without checksum verification..." ;;
+         center_text "Proceeding without checksum verification..." ;;
       *) if declare -F log_event >/dev/null 2>&1; then
            log_event ERROR 06_dualboot_phase1 image_checksum_override outcome cancelled reason checksum_rejected || :
          fi
