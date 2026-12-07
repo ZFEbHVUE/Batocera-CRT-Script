@@ -28,8 +28,9 @@ center "Only GroovyMAME automatically detects whether a game is"
 center "horizontal or vertical and adjusts rotation accordingly."; e71; b71; echo ""
 declare -a Screen_rotating=( "None" "Clockwise" "Counter-Clockwise" )
 for var in "${!Screen_rotating[@]}" ; do echo "$((var+1)) : ${Screen_rotating[$var]}" | tee -a "$CRT_LOG"; done
-echo ""; b71; center "Make your choice for the sens of your rotation screen" | tee -a "$CRT_LOG"; b71
-pick Screen_rotating_choice $((var+1))
+echo ""; b71; center "Make your choice for the sens of your rotation screen" | tee -a "$CRT_LOG"
+center "(Press ENTER for None)"; b71
+pick Screen_rotating_choice $((var+1)) d; Screen_rotating_choice=${Screen_rotating_choice:-1}
 Rotating_screen=${Screen_rotating[$Screen_rotating_choice-1]}
 center_text "Your choice is : ${GREEN} $Rotating_screen${NOCOLOR}" | tee -a "$CRT_LOG"; echo ""; b71
 center "EMULATIONSTATION ORIENTATION"
@@ -78,8 +79,9 @@ else
 fi
 for var in "${!ES_orientation[@]}" ; do echo "$((var+1)) : ${ES_orientation[$var]}" | tee -a "$CRT_LOG"; done
 echo ""; b71; center "Select your EmulationStation orientation"
-center "(Choose the position that matches your monitor setup)"; b71
-pick es_rotation_choice $((var+1))
+center "(Choose the position that matches your monitor setup)"
+center "(Press ENTER for NORMAL)"; b71
+pick es_rotation_choice $((var+1)) d; es_rotation_choice=${es_rotation_choice:-1}
 ES_rotation=${ES_orientation[$es_rotation_choice-1]}; display_rotate=${display_rotation[$es_rotation_choice-1]}
 display_mame_rotate=${display_mame_rotation[$es_rotation_choice-1]}
 display_libretro_rotate=${display_libretro_rotation[$es_rotation_choice-1]}
