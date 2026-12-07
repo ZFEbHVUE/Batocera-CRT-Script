@@ -29,12 +29,12 @@ center "BATOCERA CRT SCRIPT - 15 kHz / 25 kHz / 31 kHz for Batocera v44"; empty_
 center "Use at your own risk. Authors are not responsible for damage or data loss."; empty_line
 center "Read the official Wiki and Installation Guide (links below)."; empty_line; center "Core team & acknowledgments"
 empty_line; center "* ZFEbHVUE - Lead developer & main tester"; center "* Rion - CRT specialist & 15 kHz support"
+center "* net_terminal_gene - HD/CRT Mode Switcher, Wayland/X11 dual-boot support"
 center "* myzar - NVIDIA driver & compatibility"; center "* jfroco - Early CRT output for Batocera"
 center "* rtissera - Enabled 15 kHz patches in Batocera"; center "* Substring - GroovyArcade maintainer (KMS/SDL work)"
 center "* Calamity - 15 kHz Linux patches, CRT_EmuDriver, Switchres, GroovyMAME"
 center "* D0023R (Doozer) - linux_kernel_15khz maintenance"
-center "* dmanlcf - Maintains 15kHz kernel patches for Batocera"
-center "* net_terminal_gene - HD/CRT Mode Switcher, Wayland/X11 dual-boot support"; empty_line
+center "* dmanlcf - Maintains 15kHz kernel patches for Batocera"; empty_line
 center "Hardware compatibility: check the Supported Cards pages (links below)."; empty_line
 center "$(printf "%b" "${RED}")IMPORTANT - AMD Sea Islands (GCN 2.x / DCE 8.x):$(printf "%b" "${NOCOLOR}")"
 center "Interlace is NOT supported on amdgpu. Use the radeon driver."; empty_line
