@@ -452,9 +452,19 @@ run_phase1() {
   box_center "WHAT HAPPENS NEXT:"; box_empty
   box_center "1) System SHUTS DOWN."
   box_center "2) Press the POWER BUTTON to boot into X11 (HD monitor)."
-  box_center "3) Re-run this CRT Script from X11."
-  box_center "   It will detect Phase 2 automatically and continue"
-  box_center "   with CRT display configuration."
+  box_center "3) SSH again and re-run the CRT Script from X11"
+  box_center "   by running this command:"
+  box_empty
+  box_center "${YELLOW}${BOLD}COPY THIS COMMAND NOW.${NOCOLOR}"
+  box_center "${YELLOW}${BOLD}You will need it when you SSH again after reboot.${NOCOLOR}"
+  # The command is printed outside the frame, on one line, so it copies without border characters.
+  box_empty; box_hash; echo ""
+  printf '%s\n' "cd /userdata/system/Batocera-CRT-Script/Batocera_ALLINONE && chmod 755 Batocera-CRT-Script-v44.sh && ./Batocera-CRT-Script-v44.sh" | _log_tee
+  echo ""; box_hash; box_empty
+  box_center "It will detect Phase 2 automatically and continue"
+  box_center "with CRT display configuration."
+  box_empty
+  box_center "${RED}${BOLD}DO NOT RUN THE ORIGINAL bash <(curl... COMMAND A SECOND TIME${NOCOLOR}"
   box_empty
   box_center "Your ROMs, saves, and BIOS files are shared."
   box_center "Nothing from your Wayland install is lost."
