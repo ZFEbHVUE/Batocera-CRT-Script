@@ -401,6 +401,7 @@ prompt_cleanup_source_image() {
 run_phase1() {
   box_hash; box_center "Dual-Boot Install - Phase 1 of 2"
   box_center "Setting up X11 boot environment alongside Wayland"; box_hash; echo ""; sleep 1
+  crt_drive_warning
   resolve_x11_image
   if [ ! -s /userdata/Batocera-CRT-Script-Backup/mode_backups/hd_mode/video_settings/hd_mode_list.txt ]; then
     session_phase1_step hd_monitor_capture capture_hd_monitor_list || write_abort 06_dualboot_phase1 hd_monitor_capture "$?"

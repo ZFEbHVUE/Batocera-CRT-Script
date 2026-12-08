@@ -140,6 +140,8 @@ crt_rfb_tree() {
       */configs/mame/mame.ini|*/configs/mame/mame.ini.bak|*/configs/mame/ui.ini|*/configs/mame/plugin.ini) continue ;;
       */configs/mame/ini/vertical.ini|*/configs/mame/ini/horizont.ini) continue ;;
       */system/scripts/first_script.sh|*/system/scripts/1_GunCon2.sh) continue ;;
+      # Older backups can hold a half-finished record, which would block the tool on this install.
+      */.scaling_tool_backup/pending.json|*/.scaling_tool_backup/operation.lock) continue ;;
     esac
     if [ "${4:-}" = keep ] && [ -e "$dst/$f" ]; then continue; fi
     from="$src/$f"; tmp=""

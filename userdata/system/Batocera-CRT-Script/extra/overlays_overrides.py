@@ -14,7 +14,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'Geometry_modeline'))
 from geometry import Choice, Screen, Display, SessionCursor, draw_xbox360, install_termination_handlers, open_log
 from grid_tool import display_lock
-from overlays_overrides_backend import Engine, Plan
+from overlays_overrides_backend import DRIVE_MESSAGE, DriveError, Engine, Plan, unsupported_drive
 
 PREVIEWS = ('notice', 'menu', 'gamepad', 'keyboard', 'review', 'working', 'complete', 'recovery', 'error')
 LABELS = {'install_all': 'Install overlays and scaling', 'install_scaling': 'Install scaling only',
@@ -272,13 +272,15 @@ def main(argv=None):
             cursor = SessionCursor(pygame.display.get_driver(), log, tool_name='Overlays / Scaling')
             engine = Engine()
             try:
+                if unsupported_drive(engine.extra): raise DriveError(DRIVE_MESSAGE)
                 with display_lock(), engine.lock(): code = serve(display, engine, log)
                 log.write('Overlays tool finished with status ' + str(code) + '\n'); log.flush()
                 return code
             except (OSError, ValueError, RuntimeError) as error:
                 log.write('Tool unavailable: ' + str(error) + '\n'); log.flush()
-                view = Screen('TOOL UNAVAILABLE', 'Another tool may be active, or recovery needs attention.\nDetails: overlays-overrides.log',
-                              [Choice('Return to EmulationStation', 0, 'quit')])
+                title, text = ('DRIVE NOT SUPPORTED', DRIVE_MESSAGE) if isinstance(error, DriveError) else (
+                    'TOOL UNAVAILABLE', 'Another tool may be active, or recovery needs attention.\nDetails: overlays-overrides.log')
+                view = Screen(title, text, [Choice('Return to EmulationStation', 0, 'quit')])
                 clock = pygame.time.Clock(); armed = time.monotonic() + .3
                 while True:
                     display.draw(view)

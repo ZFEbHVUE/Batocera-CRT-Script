@@ -52,7 +52,8 @@ sea_link="https://github.com/ZFEbHVUE/Batocera-CRT-Script/wiki/Sea-Islands-(GCN-
 if [ "${#sea_link}" -lt "${BOXW}" ]; then
   center_plain "  ${sea_link}"
 else printf '%s\n' "  ${sea_link}"; fi
-printf '\n'; msg="PRESS ${BLUE}ENTER${NOCOLOR} TO START "
+printf '\n'; crt_drive_warning
+msg="PRESS ${BLUE}ENTER${NOCOLOR} TO START "
 plain="$(_box_plain "$msg")"
 pad=$(( (BOXW - ${#plain}) / 2 ))
 printf "%*s%b" "$pad" "" "$msg"; read -r

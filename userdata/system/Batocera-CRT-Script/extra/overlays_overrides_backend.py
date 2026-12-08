@@ -27,6 +27,27 @@ class OperationError(RuntimeError):
     pass
 
 
+class DriveError(OperationError):
+    pass
+
+
+DRIVE_MESSAGE = ('Your drive is formatted NTFS or exFAT.\n'
+                 'This tool needs ext4 or btrfs. Nothing was changed.')
+
+
+def unsupported_drive(path, mounts='/proc/self/mounts'):
+    """True when path is on a drive that cannot keep Linux file permissions."""
+    try: lines = Path(mounts).read_text().splitlines()
+    except OSError: return False
+    best, kind = '', ''
+    for fields in (line.split() for line in lines):
+        if len(fields) < 3: continue
+        point = fields[1].rstrip('/') or '/'
+        if (str(path) == point or str(path).startswith(point.rstrip('/') + '/')) and len(point) >= len(best):
+            best, kind = point, fields[2]
+    return kind in ('fuseblk', 'exfat', 'ntfs', 'ntfs3', 'vfat')
+
+
 def encoded(data): return base64.b64encode(data).decode('ascii')
 
 
@@ -407,6 +428,8 @@ class Engine:
         return journal
 
     def apply(self, plan, progress=lambda count, total: None):
+        # Stop before the recovery record: on these drives it cannot be verified and is left behind.
+        if unsupported_drive(self.extra): raise DriveError(DRIVE_MESSAGE)
         for name, expected in plan.checks.items():
             if snapshot(self.path(name)) != expected: raise OperationError('Files changed after review; review the operation again')
         journal = self._prepare(plan)

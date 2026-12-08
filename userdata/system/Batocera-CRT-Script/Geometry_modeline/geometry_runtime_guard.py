@@ -20,6 +20,8 @@ FOREIGN_STORES = ('operations', 'emulator-pair-transactions', 'preparations')
 SHARED_FILES = ('operation_journal.py', 'emulator_pair.py')
 SHARED_MARKERS = (*SHARED_FILES, 'operation_journal.sh')
 TOKEN = 'GEOMETRY_SHARED_CHECK_COMPLETE'
+# These cannot keep Linux permissions, so every folder looks writable by anyone.
+UNSUPPORTED_DRIVES = ('fuseblk', 'exfat', 'ntfs', 'ntfs3', 'vfat')
 
 # A fresh interpreter keeps optional journal imports and their dependencies out
 # of Geometry's module cache. No shell, environment-selected plugin or CLI root
@@ -101,6 +103,11 @@ def check_runtime(root, descriptor, shared_modules=None):
     userdata, base = root / 'userdata', root / BASE
     no_links(userdata)
     require(userdata.is_dir(), 'Geometry userdata is missing.')
+    if root == Path('/'):
+        # Checked first: on these drives the folder check below fails with a message nobody can act on.
+        require(not any(point == Path('/userdata') and filesystem in UNSUPPORTED_DRIVES
+                        for point, _, filesystem, _ in mounts(Path('/proc/self/mountinfo').read_text())),
+                'Your drive is formatted NTFS or exFAT. The Geometry tool needs ext4 or btrfs.')
     storage_directory(base, userdata.stat().st_dev, required=True)
     lock = base / 'runtime-switch.lock'
     no_links(lock)

@@ -58,6 +58,8 @@ crt_ub_copy_all() {
   rm -f "$UB_TMP/system/services/crt_mode_switch_watcher"
   for f in "$u"/roms/steam/*.keys; do crt_ub_add "$f" "roms/steam/${f##*/}" || return 1; done
   crt_ub_add "${CRTD}/extra/.scaling_tool_backup" scaling_tool_state || return 1
+  # A half-finished operation of that tool only means something on this install.
+  rm -f "$UB_TMP/scaling_tool_state/pending.json" "$UB_TMP/scaling_tool_state/operation.lock"
   # Geometry lives in the CRT system's saved overlay; also take the live files when that system is running.
   if [ "$(crt_restore_kind)" = dual ]; then
     crt_ub_add "$b/crt/overlay" overlay/crt-overlay || return 1

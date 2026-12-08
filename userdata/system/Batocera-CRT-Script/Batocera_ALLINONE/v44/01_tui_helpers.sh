@@ -100,3 +100,14 @@ box_title() {
   box_hash; box_empty; box_center "$*"; box_empty; box_hash
 }
 type center_both >/dev/null 2>&1 || center_both() { center "$*" | _log_tee; }
+# NTFS and exFAT cannot keep Linux file permissions, which some CRT Tools check. A warning only.
+crt_drive_warning() {  # $1 = mounts file
+  local fs
+  fs=$(awk '$2=="/userdata" { t=$3 } END { print t }' "${1:-/proc/mounts}" 2>/dev/null)
+  case "$fs" in fuseblk|exfat|ntfs|ntfs3|vfat) ;; *) return 0 ;; esac
+  if declare -F log_event >/dev/null 2>&1; then log_event WARN installer userdata_format component "$fs" || :; fi
+  box_hash; box_center "${RED}YOUR DRIVE IS FORMATTED NTFS OR EXFAT${NOCOLOR}"; box_empty
+  box_center "These CRT Tools will NOT work on it:"
+  box_center "Geometry, and Overlays and Scaling for portable systems."
+  box_center "They need /userdata formatted ext4 or btrfs."; box_hash
+}
