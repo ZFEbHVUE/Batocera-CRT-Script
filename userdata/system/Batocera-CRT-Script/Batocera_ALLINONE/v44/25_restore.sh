@@ -497,6 +497,7 @@ crt_remove_extras() {
   local u="${CRT_ROOT}/userdata" f tmp
   # Kodi.sh is a common name: remove it only if it is the one the script installed.
   if [ -f "$u/roms/ports/Kodi.sh" ] && cmp -s "$u/roms/ports/Kodi.sh" "$CRTD/extra/Kodi/Kodi.sh"; then rm -f "$u/roms/ports/Kodi.sh"; fi
+  crt_remove_shipped || return 1
   rm -f "$u/system/services/crt_mode_switch_watcher" "$u/themes/es-theme-carbon/art/consoles/CRT.png" "$u/themes/es-theme-carbon/art/logos/CRT.svg"
   if grep -q '^system\.services=.*crt_mode_switch_watcher' "$u/system/batocera.conf" 2>/dev/null; then
     tmp=$(mktemp) && awk '/^system\.services=/ { gsub(/[ \t]*crt_mode_switch_watcher/, ""); sub(/=[ \t]+/, "=") } { print }' "$u/system/batocera.conf" > "$tmp" \
@@ -535,22 +536,76 @@ crt_remove_extras() {
   fi
   rmdir "$BASE_DIR" 2>/dev/null || crt_work_move "$BASE_DIR"
 }
-# Restore All ends as if the script had never run. Files the installer did not create (your scripts, your
-# RetroArch configs) go back where they were; newest copy first, and nothing that exists now is replaced.
-crt_return_user_files() {
-  local d rel src f dst
-  while IFS= read -r d; do
-    for rel in userdata/system/scripts userdata/system/configs/retroarch; do
-      for src in "$d/moved/$rel" "$d/moved/$rel".[0-9]*; do
-        [ -d "$src" ] || continue
-        while IFS= read -r f; do
-          case "$rel/${f#./}" in userdata/system/scripts/first_script.sh|userdata/system/scripts/1_GunCon2.sh) continue ;; esac
-          dst="${CRT_ROOT}/$rel/${f#./}"
-          [ -e "$dst" ] && continue
-          mkdir -p "$(dirname "$dst")" && cp -p "$src/${f#./}" "$dst" || return 1
-        done < <(cd "$src" && find . -type f)
-      done
+# True for a handheld override or border the CRT Script ships, still unchanged. Needs $CRTD/extra.
+crt_is_shipped() {  # $1 file, $2 its path inside configs/retroarch
+  case "$2" in config/*|overlays/*) cmp -s "$1" "$CRTD/extra/$2" ;; *) return 1 ;; esac
+}
+crt_remove_shipped() {
+  local r="${CRT_ROOT}/userdata/system/configs/retroarch" f d
+  [ -d "$r" ] || return 0
+  while IFS= read -r f; do
+    f="${f#./}"
+    crt_is_shipped "$r/$f" "$f" || continue
+    rm -f "$r/$f" || return 1
+    d=$(dirname "$r/$f")
+    while [ "$d" != "$r" ] && rmdir "$d" 2>/dev/null; do d=$(dirname "$d"); done
+  done < <(cd "$r" && find . -type f)
+}
+# Copy one saved folder back. Nothing that exists now is replaced.
+crt_return_tree() {  # $1 saved folder, $2 live folder under the root, $3 live | parked
+  local f dst
+  [ -d "$1" ] || return 0
+  while IFS= read -r f; do
+    f="${f#./}"; dst="${CRT_ROOT}/$2/$f"
+    case "$2/$f" in userdata/system/scripts/first_script.sh|userdata/system/scripts/1_GunCon2.sh) continue ;; esac
+    # The MAME files the installer writes; every other MAME file is yours.
+    case "$2/$f" in userdata/system/configs/mame/mame.ini|userdata/system/configs/mame/mame.ini.bak|userdata/system/configs/mame/plugin.ini|\
+      userdata/system/configs/mame/ui.ini|userdata/system/configs/mame/ini/vertical.ini|userdata/system/configs/mame/ini/horizont.ini) continue ;; esac
+    # The Mode Switcher can leave a copy of a folder inside itself; the caller reads that one on its own.
+    if [ "$3" = parked ]; then case "$f" in "${2##*/}"/*) continue ;; esac; fi
+    # The script's own overrides never come out of storage, and Restore All keeps none at all.
+    if [ "${2##*/}" = retroarch ] && { [ "$3" = parked ] || [ "$RST_SCOPE" = all ]; } && crt_is_shipped "$1/$f" "$f"; then continue; fi
+    # CRT Mode's RetroArch settings file would switch video modes in HD. Batocera writes a new one.
+    case "$2/$f" in userdata/system/configs/retroarch/retroarchcustom.cfg) grep -q '^crt_switch_resolution = "[1-9]' "$1/$f" && continue ;; esac
+    [ -e "$dst" ] && continue
+    mkdir -p "$(dirname "$dst")" && cp -p "$1/$f" "$dst" || return 1
+  done < <(cd "$1" && find . -type f)
+}
+# What was in place when the restore started.
+crt_return_live() {  # $1 work folder
+  local rel src
+  for rel in userdata/system/scripts userdata/system/configs/retroarch; do
+    for src in "$1/moved/$rel" "$1/moved/$rel".[0-9]*; do
+      crt_return_tree "$src" "$rel" live || return 1
     done
+  done
+}
+# What the Mode Switcher was holding for the other mode.
+crt_return_parked() {  # $1 work folder, $2 crt_mode | hd_mode
+  local m p base
+  base="$1/moved$(crt_rpath "$BASE_DIR")/mode_backups"
+  for m in "$base" "$base".[0-9]*; do
+    p="$m/$2"
+    crt_return_tree "$p/emulator_configs/retroarch/retroarch" userdata/system/configs/retroarch parked || return 1
+    crt_return_tree "$p/emulator_configs/retroarch" userdata/system/configs/retroarch parked || return 1
+    crt_return_tree "$p/emulator_configs/mame/mame" userdata/system/configs/mame parked || return 1
+    crt_return_tree "$p/emulator_configs/mame" userdata/system/configs/mame parked || return 1
+    crt_return_tree "$p/userdata_configs/scripts/scripts" userdata/system/scripts parked || return 1
+    crt_return_tree "$p/userdata_configs/scripts" userdata/system/scripts parked || return 1
+  done
+}
+# Your own scripts, RetroArch and MAME configs go back where they were, from both modes. Where both modes have
+# the same file, the HD one wins, because HD is what remains. Newest work folder first.
+crt_return_user_files() {
+  local d conf
+  while IFS= read -r d; do
+    conf="$d/original/userdata/system/batocera.conf"
+    if crt_conf_has_block "$conf"; then
+      crt_return_parked "$d" hd_mode && crt_return_live "$d" || return 1
+    else
+      crt_return_live "$d" || return 1
+      if [ -f "$conf" ]; then crt_return_parked "$d" crt_mode || return 1; fi
+    fi
   done < <(ls -d "$RST_WORK_BASE"/[0-9][0-9][0-9][0-9]_* 2>/dev/null | sort -r)
 }
 crt_remove_work() {
