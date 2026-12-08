@@ -13,18 +13,21 @@ find_image() {
         | grep -oE "batocera-x86_64-${TARGET_VER}(\.[0-9]+)?-[0-9]+\.img\.gz" \
         | sort -u | tail -1
 }
-IMG_NAME=$(find_image "$BETA_BASE")
-if [ -n "$IMG_NAME" ]; then
-    BATO_BASE="$BETA_BASE"; echo "Found v$TARGET_VER on BETA (butterfly): $IMG_NAME"
-else
-    IMG_NAME=$(find_image "$STABLE_BASE")
-    BATO_BASE="$STABLE_BASE"; echo "v$TARGET_VER no longer on butterfly -> using STABLE: $IMG_NAME"
-fi
-if [ -z "$IMG_NAME" ]; then
-    echo "ERROR: Batocera v$TARGET_VER not found on either channel" >&2; exit 1
-fi
-X11_IMAGE_URL="${OFFICIAL_IMAGE_BASE}/${IMG_NAME}"
-X11_MD5_URL="${MD5_MIRROR_BASE}/${IMG_NAME}.md5"
+# Looked up when Phase 1 runs, so restore and Phase 2 work without a network.
+resolve_x11_image() {
+  IMG_NAME=$(find_image "$BETA_BASE")
+  if [ -n "$IMG_NAME" ]; then
+      BATO_BASE="$BETA_BASE"; echo "Found v$TARGET_VER on BETA (butterfly): $IMG_NAME"
+  else
+      IMG_NAME=$(find_image "$STABLE_BASE")
+      BATO_BASE="$STABLE_BASE"; echo "v$TARGET_VER no longer on butterfly -> using STABLE: $IMG_NAME"
+  fi
+  if [ -z "$IMG_NAME" ]; then
+      echo "ERROR: Batocera v$TARGET_VER not found on either channel" >&2; exit 1
+  fi
+  X11_IMAGE_URL="${OFFICIAL_IMAGE_BASE}/${IMG_NAME}"
+  X11_MD5_URL="${MD5_MIRROR_BASE}/${IMG_NAME}.md5"
+}
 sanitize_image_url() {
   IMAGE_URL="${IMAGE_URL%.md5}"; IMAGE_URL="${IMAGE_URL% }"
 }
@@ -398,6 +401,7 @@ prompt_cleanup_source_image() {
 run_phase1() {
   box_hash; box_center "Dual-Boot Install - Phase 1 of 2"
   box_center "Setting up X11 boot environment alongside Wayland"; box_hash; echo ""; sleep 1
+  resolve_x11_image
   if [ ! -s /userdata/Batocera-CRT-Script-Backup/mode_backups/hd_mode/video_settings/hd_mode_list.txt ]; then
     session_phase1_step hd_monitor_capture capture_hd_monitor_list || write_abort 06_dualboot_phase1 hd_monitor_capture "$?"
   fi

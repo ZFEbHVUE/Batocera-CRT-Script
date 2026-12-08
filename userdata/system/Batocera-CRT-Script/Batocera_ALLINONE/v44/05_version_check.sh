@@ -17,6 +17,11 @@ fi
 if [ "$Version_of_batocera" != "v44" ]; then
   box_hash; box_center "${RED}WRONG BATOCERA VERSION${NOCOLOR}"; box_center "This script requires Batocera v44."
   box_center "Detected: ${version_Batocera}"; box_center "Please use the correct script for your version."; box_hash
+  # A CRT install made before a Batocera update must still be removable.
+  if declare -F crt_restore_available >/dev/null 2>&1 && crt_restore_available; then
+    box_center "A CRT install was found. You can still restore stock Batocera."
+    restore_all
+  fi
   exit 1
 fi
 version="${VERSION_BATOCERA_NUM}"

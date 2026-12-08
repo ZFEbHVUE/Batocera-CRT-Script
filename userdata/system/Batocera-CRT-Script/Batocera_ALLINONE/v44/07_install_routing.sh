@@ -15,6 +15,8 @@ crt_dualboot_installed() {
 }
 begin_phase2() {
   IS_PHASE2=true; IS_DUALBOOT_INSTALL=true
+  # Phase 2 is an install under way, even if a partial restore came before it.
+  rm -f "${RST_LEFT:-}"
   if declare -F log_event >/dev/null 2>&1; then
     log_event INFO 07_install_routing selected_route route phase2 || :
   fi
@@ -31,40 +33,49 @@ _dualboot_installer_poweroff() {
   sync 2>/dev/null || true; sync 2>/dev/null || true
   echo o > /proc/sysrq-trigger
 }
-if [ -f "$PHASE_FLAG" ] && [ "$(cat "$PHASE_FLAG" 2>/dev/null)" = "2" ]; then
-  begin_phase2
-else
-  detect_display_stack
-  if [ "$DISPLAY_STACK" = "wayland" ]; then
-    if [ -f "$CHECK_FILE" ]; then
-      box_hash; box_center "${BOLD}A previous installation was detected (Wayland)${NOCOLOR}"; box_empty
-      box_center "Run the dual-boot installer again (Press 1)"; box_center "Restore to stock Batocera (Press 2)"
-      box_empty; box_center "Your games and save files will ${GREEN}NOT${NOCOLOR} be deleted."; box_hash
-      # Sourced at script scope: `local` is invalid outside a function.
-      wl_choice=""
-      while :; do
-        box_empty; box_center "Your choice [1/2]:"; box_empty
-        printf '%39s' ''
-        if [ -e /dev/tty ]; then
-          IFS= read -r wl_choice </dev/tty || wl_choice=""
-        else IFS= read -r wl_choice || wl_choice=""; fi
-        wl_choice="${wl_choice:-1}"
-        case "$wl_choice" in
-          1) break ;;
-          2) if declare -F log_event >/dev/null 2>&1; then
-               log_event INFO 07_install_routing restore_requested operation restore_all || :
-             fi
-             restore_all; exit 0 ;;
-          *) box_center "Please enter 1 or 2." ;;
-        esac
-      done
+# Menu for a Wayland boot that already holds CRT work. $1 = title, $2 = text for choice 1.
+wayland_restore_menu() {
+  box_hash; box_center "${BOLD}$1${NOCOLOR}"; box_empty
+  box_center "$2 (Press 1)"; box_center "Restore to stock Batocera (Press 2)"
+  if crt_backup_possible; then box_center "Back up your CRT settings (Press 3)"; fi
+  box_empty; box_center "Your games and save files will ${GREEN}NOT${NOCOLOR} be deleted."; box_hash
+  while :; do
+    box_empty; box_center "Your choice (ENTER = 1):"; box_empty
+    printf '%39s' ''
+    # A lost terminal must never be read as "proceed".
+    if ! IFS= read -r wl_choice 2>/dev/null <"${CRT_TTY:-/dev/tty}"; then
+      box_center "No answer. Nothing was changed."; exit 1
     fi
-    box_hash; box_center "Wayland display stack detected."; box_center "X11 is required for CRT mode."; box_hash
-    box_empty; box_center "A second X11 Batocera boot entry will be set up"
-    box_center "alongside your existing Wayland install."; box_center "Your ROMs, saves, and BIOS files will be shared."
-    box_empty; box_hash; echo ""; sleep 2; run_phase1; exit 0
-  elif crt_dualboot_installed; then
-    begin_phase2
+    case "${wl_choice:-1}" in
+      1) rm -f "$RST_LEFT"; return 0 ;;
+      2) if declare -F log_event >/dev/null 2>&1; then
+           log_event INFO 07_install_routing restore_requested operation restore_all || :
+         fi
+         restore_all; exit ;;
+      3) if crt_backup_possible; then crt_backup_menu; exit; fi
+         box_center "There are no CRT settings to back up." ;;
+      *) box_center "Please press one of the numbers listed above." ;;
+    esac
+  done
+}
+detect_display_stack
+if [ -f "$PHASE_FLAG" ] && [ "$(cat "$PHASE_FLAG" 2>/dev/null)" = "2" ]; then
+  if [ "$DISPLAY_STACK" = "wayland" ]; then
+    # Phase 2 configures the CRT system. Running it here would configure the HD one.
+    wayland_restore_menu "Phase 2 is waiting, but this is the HD (Wayland) boot" "Show how to finish Phase 2"
+    box_hash; box_center "Reboot, pick Batocera CRT (X11) in the boot menu,"
+    box_center "then run this script again."; box_hash; exit 0
   fi
+  begin_phase2
+elif [ "$DISPLAY_STACK" = "wayland" ]; then
+  if [ -f "$CHECK_FILE" ] || [ -f "$RST_LEFT" ] || crt_restore_available; then
+    wayland_restore_menu "A previous installation was detected (Wayland)" "Run the dual-boot installer again"
+  fi
+  box_hash; box_center "Wayland display stack detected."; box_center "X11 is required for CRT mode."; box_hash
+  box_empty; box_center "A second X11 Batocera boot entry will be set up"
+  box_center "alongside your existing Wayland install."; box_center "Your ROMs, saves, and BIOS files will be shared."
+  box_empty; box_hash; echo ""; sleep 2; run_phase1; exit 0
+elif crt_dualboot_installed; then
+  begin_phase2
 fi
 backup_restore_main || exit 1

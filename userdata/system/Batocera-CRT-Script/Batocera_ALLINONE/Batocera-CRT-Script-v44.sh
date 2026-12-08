@@ -4,6 +4,9 @@
 # so the variables and functions set by a step are seen by the next ones.
 CRT_LOG=/dev/null
 LOG_FILE=/dev/null
+# Always empty on a device, and never taken from the environment. Set only to try restore on a copy.
+CRT_ROOT=""
+CRT_TTY=""
 CRTD=/userdata/system/Batocera-CRT-Script
 TCD=/userdata/system/logs/TYPE_OF_CARD_DRIVERS.info
 V44_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)/v44"
@@ -72,10 +75,13 @@ source_step 03_final_message
 set -u   # from here on, an unset variable stops the install
 : "${PARSED_ENGINE:=}"; : "${PARSED_VERSION:=}"; : "${PCI_ADDR:=}"; : "${CARD_INDEX:=}"
 source_step 04_backup_restore
+# Restore is loaded first: it must work on any Batocera version and without a network.
+source_step 25_restore
+source_step 26_backup
+source_step 27_restore_from_backup
+crt_restore_gate
 source_step 05_version_check
 source_step 06_dualboot_phase1
-# Restore is loaded before routing because routing calls restore_all as it loads.
-source_step 25_restore
 source_step 07_install_routing
 source_step 08_boot_custom
 source_step 09_output_detection

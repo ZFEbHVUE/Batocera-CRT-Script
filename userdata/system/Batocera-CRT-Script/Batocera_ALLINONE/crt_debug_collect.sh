@@ -84,6 +84,18 @@ IDX
   echo "file: ${largest:-none}"
   [ -n "$largest" ] && cat "$largest"
 
+  sec "BACKUP AND RESTORE: events from every run"
+  grep -hE 'module=(25_restore|26_backup|27_restore_from_backup) ' /userdata/system/logs/CRT_Install_*.log 2>/dev/null \
+    | grep -v 'event=module_source' | sed -E 's/ run=[^ ]+//' | sort
+  for f in /userdata/system/logs/CRT_Restore_*.log /userdata/system/logs/CRT_Backup.log; do
+    [ -f "$f" ] && { echo "--- $(basename "$f")"; tail -n 60 "$f"; }
+  done
+  sec "SAVED BACKUPS"
+  for f in /userdata/CRT-Settings-Backup/*/info; do
+    [ -f "$f" ] && { echo "--- $(basename "$(dirname "$f")")"; cat "$f"; }
+  done
+  sec "GEOMETRY NOW"; grep -E '^[[:space:]]*(monitor|crt_range[0-9])[[:space:]]|crt_script_geometry' /etc/switchres.ini 2>&1
+
   sec "VERIFICATION LOG"; cat_file /userdata/system/logs/CRT_Installation_Verification.log
 
   sec "LOG FILE LIST"; ls -l /userdata/system/logs/ 2>&1

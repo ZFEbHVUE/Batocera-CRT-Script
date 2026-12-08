@@ -1,7 +1,8 @@
 # Batocera-CRT-Script v44 - step 04: backup
 # First-run system backup (BACKUP/ + backup.file), HD monitor mode capture for the HD/CRT mode switcher,
 # and the "backup found" menu (backup_restore_main). Restore lives in step 25.
-BASE_DIR="/userdata/Batocera-CRT-Script-Backup"; CHECK_FILE="$BASE_DIR/backup.file"; BACKUP_ROOT="$BASE_DIR/BACKUP"
+CRT_ROOT="${CRT_ROOT:-}"
+BASE_DIR="${CRT_ROOT}/userdata/Batocera-CRT-Script-Backup"; CHECK_FILE="$BASE_DIR/backup.file"; BACKUP_ROOT="$BASE_DIR/BACKUP"
 LEGACY_DIR="${CRTD}"; LEGACY_FILE="$LEGACY_DIR/backup.file"; mkdir -p "$BASE_DIR" "$BACKUP_ROOT"
 if [ -f "$LEGACY_FILE" ] && [ ! -f "$CHECK_FILE" ]; then
   mv -f "$LEGACY_FILE" "$CHECK_FILE"; echo "Migrated legacy backup flag to $CHECK_FILE" >> "$LOG_FILE"
@@ -12,10 +13,9 @@ FILES_TO_HANDLE=(
 )
 msg() { printf "%s\n" "$*"; }
 make_parent_and_copy_preserve() {
-  local src="$1" dst="$2" dstdir; dstdir="$(dirname "$dst")"; mkdir -p "$dstdir"
-  if [ -e "$src" ]; then
-    cp -a "$src" "$dst"; return 0
-  else return 1; fi
+  local src="$1" dst="$2"
+  [ -e "$src" ] || return 1
+  mkdir -p "$(dirname "$dst")" && cp -a "$src" "$dst" && cmp -s "$src" "$dst" || return 2
 }
 capture_hd_monitor_list() {
   local dest="/userdata/Batocera-CRT-Script-Backup/mode_backups/hd_mode/video_settings"; mkdir -p "$dest"
@@ -157,14 +157,13 @@ EOF
 backup_once() {
   msg "==> Preparing first-run BACKUP..."; mkdir -p "$BACKUP_ROOT"; local ok_count=0 miss_count=0
   for f in "${FILES_TO_HANDLE[@]}"; do
-    local dst="$BACKUP_ROOT$f"
-    if make_parent_and_copy_preserve "$f" "$dst"; then
-      msg "   Backed up: $f -> $dst"
-      ok_count=$((ok_count+1))
-    else
-      msg "   (missing, skipped): $f"
-      miss_count=$((miss_count+1))
-    fi
+    local dst="$BACKUP_ROOT$f" rc=0
+    make_parent_and_copy_preserve "$CRT_ROOT$f" "$dst" || rc=$?
+    case "$rc" in
+      0) msg "   Backed up: $f -> $dst"; ok_count=$((ok_count+1)) ;;
+      1) msg "   (missing, skipped): $f"; miss_count=$((miss_count+1)) ;;
+      *) err_box "Backup of $f failed. Nothing was changed."; exit 1 ;;
+    esac
   done
   if declare -F log_event >/dev/null 2>&1; then
     log_event INFO 04_backup_restore baseline_backup_inventory outcome recorded count "$ok_count" || :
@@ -183,32 +182,50 @@ backup_once() {
   box_center "Restore checkpoint: ${BLUE}${CHECK_FILE}${NOCOLOR}"; box_hash
   prompt_centered_tty "Press ${BLUE}ENTER${NOCOLOR} to continue..."
 }
-remount_boot_rw() {
-  msg "==> Remounting /boot as read-write..."; mount -o remount,rw /boot 2>/dev/null || true
-}
 prompt_when_backup_exists() {
-  local LOG_FILE="${CRT_LOG}"; box_hash; box_center "${BOLD}A backup was found${NOCOLOR}"; box_empty
+  local LOG_FILE="${CRT_LOG}"; box_hash; box_center "${BOLD}A previous installation was found${NOCOLOR}"; box_empty
   box_center "Run the installer again (Press Enter or 1)"
-  box_center "Restore to stock Batocera (Remove the Script, Press 2)"; box_empty
+  box_center "Restore to stock Batocera (Press 2)"
+  local bk=no rfb=no
+  if declare -F crt_backup_possible >/dev/null 2>&1 && crt_backup_possible; then
+    bk=yes; box_center "Back up your CRT settings (Press 3)"
+  fi
+  if declare -F crt_rfb_ready >/dev/null 2>&1 && crt_rfb_ready && [ -n "$(crt_ub_list)" ]; then
+    rfb=yes; box_center "Restore your settings from a backup (Press 4)"
+  fi
+  box_empty
   box_center "Your games and save files will ${GREEN}NOT${NOCOLOR} be deleted."; box_hash; local choice=""
   while :; do
-    box_empty; box_center "Your choice (1) Enter or (2) Restore [1/2]:"; box_empty
+    box_empty; box_center "Your choice (ENTER = 1):"; box_empty
     printf '%39s' ''
-    if [ -e /dev/tty ]; then
-      IFS= read -r choice </dev/tty || choice=""
-    else IFS= read -r choice || choice=""; fi
+    # A lost terminal must never be read as "proceed".
+    if ! IFS= read -r choice 2>/dev/null <"${CRT_TTY:-/dev/tty}"; then
+      box_center "No answer. Nothing was changed."; exit 1
+    fi
     printf "backup menu choice: %s\n" "${choice}" >> "$LOG_FILE"; choice="${choice:-1}"
     case "$choice" in
       1)
         box_center "Proceeding with installation/setup..."; printf "Proceeding with installation/setup...\n" >> "$LOG_FILE"
+        # A new install starts, so the earlier partial restore is no longer worth offering.
+        rm -f "${RST_LEFT:-}"
         BACKUP_CHOICE="1"; printf "\n"
         return 0 ;;
       2)
-        box_center "Restoring stock Batocera (removing the Script)..."
-        printf "Restoring stock Batocera (removing the Script)...\n" >> "$LOG_FILE"; restore_all
-        exit 1 ;;
+        printf "Restore to stock Batocera selected\n" >> "$LOG_FILE"; restore_all
+        exit ;;
+      3)
+        if [ "$bk" = yes ]; then crt_backup_menu; exit; fi
+        box_center "There are no CRT settings to back up." ;;
+      4)
+        if [ "$rfb" = yes ]; then
+          local rc=0; crt_restore_from_backup || rc=$?
+          # 2: the user wants to reinstall with the backup's monitor and port.
+          if [ "$rc" = 2 ]; then rm -f "${RST_LEFT:-}"; BACKUP_CHOICE="1"; printf "\n"; return 0; fi
+          exit "$rc"
+        fi
+        box_center "There is no backup to restore from." ;;
       *)
-        box_empty; box_center "Please press 1 (or ENTER) to continue, or 2 to restore."
+        box_empty; box_center "Please press one of the numbers listed above."
         box_empty ;;
     esac
   done
@@ -216,6 +233,8 @@ prompt_when_backup_exists() {
 backup_restore_main() {
   mkdir -p "$BASE_DIR"
   if [ ! -f "$CHECK_FILE" ]; then
+    # After a partial restore, still offer Restore All before starting over.
+    if [ -f "${RST_LEFT:-}" ]; then prompt_when_backup_exists; fi
     backup_once; return 0
   else
     prompt_when_backup_exists; return 0

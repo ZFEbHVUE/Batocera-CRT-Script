@@ -224,6 +224,15 @@ cat >> "$file_BatoceraConf" <<'EOF' || write_abort 22_batocera_conf required_set
 #  ES ROTATION  MODE
 EOF
 echo "$term_es_rotation" >> "$file_BatoceraConf" || write_abort 22_batocera_conf es_rotation_write "$?"
+# "Keep this geometry" names the monitor "custom". Record the real one for Backup, before mame.ini is replaced.
+_monitor_real="$monitor_name_MAME"
+if [ "$_monitor_real" = custom ]; then
+  _monitor_real=$(head -n 1 "$BASE_DIR/monitor_profile" 2>/dev/null)
+  [ -n "$_monitor_real" ] || _monitor_real=$(awk '$1=="monitor" { print $2; exit }' /userdata/system/configs/mame/mame.ini 2>/dev/null)
+fi
+if [ -n "$_monitor_real" ] && [ "$_monitor_real" != custom ]; then
+  mkdir -p "$BASE_DIR" && printf '%s\n' "$_monitor_real" > "$BASE_DIR/monitor_profile" || :
+fi
 write_run 22_batocera_conf mame_workdir cd /usr/bin/mame
 write_run 22_batocera_conf mame_default_config ./mame -cc
 case $Version_of_batocera in
@@ -244,6 +253,8 @@ case $Version_of_batocera in
 esac
 write_run 22_batocera_conf mame_ini_backup cp /userdata/system/configs/mame/mame.ini /userdata/system/configs/mame/mame.ini.bak
 if [ ! -d "/userdata/system/mame" ]; then write_run 22_batocera_conf user_mame_dir_create mkdir -p /userdata/system/mame; fi
+# The Mode Switcher or an earlier install may have left these; the block below must hold the only copies.
+write_run 22_batocera_conf crt_system_duplicate_remove sed -i -e '/^CRT[.]emulator=/d' -e '/^CRT[.]core=/d' "$file_BatoceraConf"
 cat >> "$file_BatoceraConf" <<'EOF' || write_abort 22_batocera_conf required_settings_append "$?"
 ###################################################
 ##  CRT SYSTEM SETTINGS

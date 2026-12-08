@@ -13,7 +13,7 @@ preflight() {
     16_advanced_settings.sh 17_boot_config.sh 18_system_files.sh
     19_encoders_guncon.sh 20_crt_tools.sh 21_event_scripts.sh
     22_batocera_conf.sh 23_install_review.sh 24_finish.sh
-    25_restore.sh edid_hold.sh
+    25_restore.sh 26_backup.sh 27_restore_from_backup.sh edid_hold.sh
     log/diagnostics.sh log/session.sh
     verify/install.sh verify/preflight.sh verify/writes.sh verify/overlay.sh
     ../../Geometry_modeline/grid_tool.py
