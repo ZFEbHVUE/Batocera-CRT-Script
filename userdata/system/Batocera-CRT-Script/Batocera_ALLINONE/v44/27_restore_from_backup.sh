@@ -270,7 +270,7 @@ crt_restore_from_backup() {
     fi
     box_hash; box_empty; box_center "Which backup? Anything else cancels."; echo ""
     if ! crt_read ans || ! [[ "$ans" =~ ^[0-9]+$ ]] || [ "$ans" -lt 1 ] || [ "$ans" -gt "${#list[@]}" ]; then
-      crt_log INFO 27_restore_from_backup cancelled stage backup_list; box_center "Cancelled. Nothing was changed."; return 0
+      crt_log INFO 27_restore_from_backup cancelled stage backup_list; crt_cancelled; return 0
     fi
     b="${list[$((ans-1))]}"; bk_mon=$(crt_ub_info "$b" monitor); bk_out=$(crt_ub_info "$b" video_output)
     crt_log INFO 27_restore_from_backup backup_selected component "$bk_mon" operation "$bk_out" stage "batocera_$(crt_ub_info "$b" batocera | cut -d' ' -f1)"
@@ -283,9 +283,9 @@ crt_restore_from_backup() {
       2) box_empty; box_center "The installer will ask you to reboot once. Then run the script"
          box_center "again and pick 1. When it has finished, run it once more and pick 4."
          box_empty; box_center "Press ENTER to start the installer."; echo ""
-         if ! crt_read ans; then box_center "Cancelled. Nothing was changed."; return 0; fi
+         if ! crt_read ans; then crt_cancelled; return 0; fi
          return 2 ;;
-      *) box_center "Cancelled. Nothing was changed."; return 0 ;;
+      *) crt_cancelled; return 0 ;;
     esac
   done
   box_center "Checking the backup..."
@@ -324,7 +324,7 @@ crt_restore_from_backup() {
     if [ "$keep" = yes ]; then box_center "ENTER = keep yours. Type Y to use the backup's."
     else box_center "Restore from the backup? ENTER = yes. Type N to skip."; fi
     echo ""
-    if ! crt_read ans; then box_center "Cancelled. Nothing was changed."; rm -rf "$stage"; return 0; fi
+    if ! crt_read ans; then crt_cancelled; rm -rf "$stage"; return 0; fi
     case "$keep:$ans" in
       no:[Nn]|no:[Nn][Oo]) ;;
       no:*|yes:[Yy]|yes:[Yy][Ee][Ss]) geo=$offer ;;
@@ -332,14 +332,14 @@ crt_restore_from_backup() {
   fi
   crt_log INFO 27_restore_from_backup geometry_choice choice "$geo"
   box_center "Type RESTORE to apply. Anything else cancels."; echo ""
-  if ! crt_read ans || [ "$ans" != RESTORE ]; then crt_log INFO 27_restore_from_backup cancelled stage confirm; box_center "Cancelled. Nothing was changed."; rm -rf "$stage"; return 0; fi
+  if ! crt_read ans || [ "$ans" != RESTORE ]; then crt_log INFO 27_restore_from_backup cancelled stage confirm; crt_cancelled; rm -rf "$stage"; return 0; fi
   trap '' INT TERM HUP QUIT PIPE
   RFB_BEFORE="$UB_BASE/before-restore_$(date +%Y%m%d_%H%M%S)"; RFB_COUNT=0
   if ! crt_rfb_apply "$b" "$same" "$geo" "$stage"; then
     crt_err apply_failed "Stopped. Run Restore from Backup again to finish it."; rm -rf "$stage"; return 1
   fi
   rm -rf "$stage"; sync
-  crt_log INFO 27_restore_from_backup restore_finished outcome ok count "$RFB_COUNT"
+  crt_log INFO 27_restore_from_backup restore_finished outcome ok count "$RFB_COUNT"; crt_done
   ok_box "Restored ${RFB_COUNT} files from your backup. A reboot is required."
   if [ -d "$RFB_BEFORE" ]; then box_center "What it replaced is in:"; box_center "$(crt_rpath "$RFB_BEFORE")"; fi
   box_center "Press ENTER to reboot"

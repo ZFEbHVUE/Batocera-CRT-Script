@@ -17,6 +17,9 @@ RST_WORK_DIR=""; RST_KIND=""; RST_TOUCHED=""; RST_SCOPE=partial; RST_MENUS=()
 # ---- logging -------------------------------------------------------------------
 # Events go into the run's log (log/events.sh), which takes short plain words only, never paths or
 # settings values. Logging never stops a restore.
+# How the install log says this run ended. The v43 backup command has no session log.
+crt_done() { if declare -F session_action_done >/dev/null 2>&1; then session_action_done; fi; }
+crt_cancelled() { if declare -F session_note_cancel >/dev/null 2>&1; then session_note_cancel; fi; box_center "Cancelled. Nothing was changed."; }
 crt_log() {  # level module event [key value]...
   declare -F log_event >/dev/null 2>&1 || return 0
   local args=("$1" "$2" "$3") v; shift 3
@@ -469,7 +472,7 @@ crt_offer_boot_hd() {
   box_center "There you choose Restore, then PARTIAL or ALL."; box_hash; echo ""
   printf '%s\n' "cd /userdata/system/Batocera-CRT-Script/Batocera_ALLINONE && ./Batocera-CRT-Script-v44.sh"
   echo ""; box_center "Type HD to continue. Anything else cancels."; echo ""
-  if ! crt_read ans || [ "$ans" != HD ]; then crt_log INFO 25_restore boot_hd_first choice cancelled; box_center "Cancelled. Nothing was changed."; return 1; fi
+  if ! crt_read ans || [ "$ans" != HD ]; then crt_log INFO 25_restore boot_hd_first choice cancelled; crt_cancelled; return 1; fi
   crt_log INFO 25_restore boot_hd_first choice accepted
   if ! crt_boot_rw; then crt_err boot_not_writable "/boot is not writable. Nothing was changed."; return 1; fi
   # Boot default first: if power is lost after it, the HD boot still works, only with an odd picture.
@@ -478,7 +481,7 @@ crt_offer_boot_hd() {
     crt_park_display || crt_warn hd_picture_not_applied "HD picture settings not applied. HD may look wrong until restore."
   fi
   crt_boot_ro
-  crt_log INFO 25_restore boot_hd_first outcome ready
+  crt_log INFO 25_restore boot_hd_first outcome ready; crt_done
   ok_box "HD is the next boot. Shutting down."
   sync; echo o > "${CRT_ROOT}/proc/sysrq-trigger"
 }
@@ -700,7 +703,7 @@ crt_restore_run() {
     crt_remove_script || crt_warn script_folder_left "The CRT Script folder could not be removed."
   fi
   crt_boot_ro
-  crt_log INFO 25_restore restore_finished outcome ok operation "$RST_SCOPE"
+  crt_log INFO 25_restore restore_finished outcome ok operation "$RST_SCOPE"; crt_done
   ok_box "Restore complete. A reboot is required."
   if [ "$RST_SCOPE" = all ]; then box_center "Every CRT Script file was removed."; box_empty; fi
   box_center "Press ENTER to reboot"
@@ -712,7 +715,7 @@ crt_remove_leftovers_only() {
   box_hash; box_center "Nothing to restore: Batocera is already stock."; box_empty
   box_center "Type ALL to remove the CRT Script and the files it left."
   box_center "Anything else cancels."; box_hash; echo ""
-  if ! crt_read ans || [ "$ans" != ALL ]; then crt_log INFO 25_restore remove_leftovers choice cancelled; box_center "Cancelled. Nothing was changed."; return 0; fi
+  if ! crt_read ans || [ "$ans" != ALL ]; then crt_log INFO 25_restore remove_leftovers choice cancelled; crt_cancelled; return 0; fi
   crt_log INFO 25_restore remove_leftovers choice all
   RST_SCOPE=all
   if ! crt_new_work; then crt_err no_space "Not enough room on /userdata. Nothing was changed."; return 1; fi
@@ -722,7 +725,7 @@ crt_remove_leftovers_only() {
   crt_remove_work
   crt_remove_script || { crt_warn script_folder_left "The CRT Script folder could not be removed."; crt_boot_ro; return 1; }
   crt_boot_ro
-  crt_log INFO 25_restore remove_leftovers outcome ok
+  crt_log INFO 25_restore remove_leftovers outcome ok; crt_done
   ok_box "The CRT Script was removed."
 }
 restore_all() {
@@ -754,7 +757,7 @@ restore_all() {
   case "$ans" in
     PARTIAL) crt_log INFO 25_restore restore_choice choice partial ;;
     ALL) RST_SCOPE=all; crt_log INFO 25_restore restore_choice choice all ;;
-    *) crt_log INFO 25_restore restore_choice choice cancelled; box_center "Cancelled. Nothing was changed."; return 0 ;;
+    *) crt_log INFO 25_restore restore_choice choice cancelled; crt_cancelled; return 0 ;;
   esac
   crt_offer_backup || return 0
   crt_restore_run

@@ -123,7 +123,7 @@ crt_backup_run() {
   done
   sync && mv "$UB_TMP" "$final" && sync || { rm -rf "$UB_TMP"; crt_err rename_failed "Backup failed."; return 1; }
   UB_LAST="$final"
-  crt_log INFO 26_backup backup_finished outcome ok count "$(crt_ub_info "$final" files)" component "$(crt_ub_info "$final" monitor)" operation "$(crt_ub_info "$final" video_output)"
+  crt_log INFO 26_backup backup_finished outcome ok count "$(crt_ub_info "$final" files)" component "$(crt_ub_info "$final" monitor)" operation "$(crt_ub_info "$final" video_output)"; crt_done
   ok_box "Backup saved."
   box_center "$(crt_rpath "$final")"
   box_center "Reflashing erases it: copy it to your computer to keep it safe."
@@ -154,7 +154,7 @@ crt_backup_menu() {
   UB_EXTRA=no
   box_empty; box_center "Include your BIOS and save files (${size} MB)?"
   box_center "ENTER = yes. Type N to skip. ROMs are never included."; echo ""
-  if ! crt_read ans; then box_center "Cancelled. Nothing was changed."; return 1; fi
+  if ! crt_read ans; then crt_cancelled; return 1; fi
   case "$ans" in ""|[Yy]|[Yy][Ee][Ss]) UB_EXTRA=yes ;; esac
   crt_backup_run; UB_EXTRA=no
 }
@@ -172,10 +172,10 @@ crt_offer_backup() {
   box_empty; box_center "Back up your CRT settings first?"
   box_center "Without a backup, your CRT settings are gone for good."
   box_center "ENTER = yes. Type N to skip."; echo ""
-  if ! crt_read ans; then box_center "Cancelled. Nothing was changed."; return 1; fi
+  if ! crt_read ans; then crt_cancelled; return 1; fi
   case "$ans" in
     ""|[Yy]|[Yy][Ee][Ss]) crt_log INFO 26_backup backup_before_restore choice yes; crt_backup_run || { box_center "Restore cancelled."; return 1; } ;;
     [Nn]|[Nn][Oo]) crt_log INFO 26_backup backup_before_restore choice no ;;
-    *) box_center "Cancelled. Nothing was changed."; return 1 ;;
+    *) crt_cancelled; return 1 ;;
   esac
 }

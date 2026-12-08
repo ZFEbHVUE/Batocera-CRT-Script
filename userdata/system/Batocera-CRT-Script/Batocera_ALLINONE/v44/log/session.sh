@@ -11,7 +11,7 @@ session_set_step() {
   return 0
 }
 session_set_state() {
-  case "${1:-}" in collecting|applying|phase1_pending|verified_handoff|cancelled) SESSION_STATE="$1" ;; esac
+  case "${1:-}" in collecting|applying|phase1_pending|verified_handoff|cancelled|action_done) SESSION_STATE="$1" ;; esac
   return 0
 }
 session_note_cancel() {
@@ -19,6 +19,8 @@ session_note_cancel() {
   SESSION_STATE=cancelled
   return 0
 }
+# A restore or backup from the menu finished. It is not an install, and not an incomplete one.
+session_action_done() { SESSION_STATE=action_done; return 0; }
 session_emit_terminal() {
   local level="$1" outcome="$2" reason="$3" rc="$4"
   [[ "${SESSION_TERMINAL_LOGGED:-0}" == 1 ]] && return 0
@@ -66,6 +68,8 @@ session_on_exit() {
       session_emit_terminal ERROR failed "$reason" "$rc"
     elif [[ "$state" == cancelled ]]; then
       session_emit_terminal INFO cancelled "${SESSION_EXIT_REASON:-user_cancelled}" 0
+    elif [[ "$state" == action_done ]]; then
+      session_emit_terminal INFO completed none 0
     else
       # A bare `exit 0` or normal fallthrough is NOT proof of completed install.
       session_emit_terminal WARN incomplete unexpected_zero_exit 0
