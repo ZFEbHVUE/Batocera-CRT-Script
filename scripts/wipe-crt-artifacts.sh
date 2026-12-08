@@ -175,35 +175,36 @@ for p in /boot/boot/overlay /boot/boot-custom.sh /boot/crt_theme_assets; do
   rm_path "$p"
 done
 
-# Strip CRT boot menu entries if still present
-scrub_boot_cfg() {
-  local f="$1"
-  [ -f "$f" ] || return 0
-  if [ "$DRY_RUN" -eq 1 ]; then
-    grep -q '^LABEL crt' "$f" 2>/dev/null && printf 'DRY: scrub CRT labels in %s\n' "$f"
-    return 0
-  fi
-  mount -o remount,rw /boot 2>/dev/null || true
-  if grep -q '^LABEL crt' "$f" 2>/dev/null; then
-    sed -i '/^LABEL crt$/,/^$/d' "$f"
-    sed -i '/^DEFAULT crt$/d' "$f"
-    printf 'scrubbed:%s\n' "$f"
-  fi
+# Put the boot menus back to stock, the same edits as restore in v44/25_restore.sh.
+# Each edit also runs when the CRT entry is already gone, to finish an earlier partial wipe.
+boot_cfg_dirty() {
+  grep -qE '^LABEL crt|^DEFAULT crt|Batocera HD - Wayland|Batocera CRT \(X11\)|Batocera HD \((Wayland|verbose)\)' "$1" 2>/dev/null
 }
+GRUB_CFG=/boot/EFI/BOOT/grub.cfg
+SYSLINUX_CFGS="/boot/boot/syslinux.cfg /boot/boot/syslinux/syslinux.cfg /boot/EFI/batocera/syslinux.cfg"
 
-for f in \
-  /boot/boot/syslinux.cfg \
-  /boot/boot/syslinux/syslinux.cfg \
-  /boot/EFI/batocera/syslinux.cfg; do
-  scrub_boot_cfg "$f"
+for f in $SYSLINUX_CFGS; do
+  boot_cfg_dirty "$f" || continue
+  if [ "$DRY_RUN" -eq 1 ]; then printf 'DRY: restore stock boot menu in %s\n' "$f"; continue; fi
+  mount -o remount,rw /boot 2>/dev/null || true
+  sed -i '/^LABEL crt$/,/^$/d' "$f"
+  sed -i '/^DEFAULT crt$/d' "$f"
+  if ! grep -q 'MENU DEFAULT' "$f"; then sed -i '/^LABEL batocera$/a\	MENU DEFAULT' "$f"; fi
+  sed -i 's/Batocera HD - Wayland (\^normal)/Batocera.linux (^normal)/' "$f"
+  sed -i 's/Batocera HD - Wayland (\^verbose)/Batocera.linux (^verbose)/' "$f"
+  printf 'restored:%s\n' "$f"
 done
-if [ -f /boot/EFI/BOOT/grub.cfg ] && grep -qi 'Batocera CRT' /boot/EFI/BOOT/grub.cfg 2>/dev/null; then
+if boot_cfg_dirty "$GRUB_CFG"; then
   if [ "$DRY_RUN" -eq 1 ]; then
-    printf 'DRY: scrub CRT menuentry in grub.cfg\n'
+    printf 'DRY: restore stock boot menu in %s\n' "$GRUB_CFG"
   else
     mount -o remount,rw /boot 2>/dev/null || true
-    sed -i '/menuentry "Batocera CRT (X11)"/,/^}/d' /boot/EFI/BOOT/grub.cfg
-    printf 'scrubbed:/boot/EFI/BOOT/grub.cfg\n'
+    sed -i '/menuentry "Batocera CRT (X11)"/,/^}/d' "$GRUB_CFG"
+    sed -i 's/menuentry "Batocera HD (Wayland)"/menuentry "Batocera.linux (normal)"/' "$GRUB_CFG"
+    sed -i 's/menuentry "Batocera HD (verbose)"/menuentry "Batocera.linux (verbose)"/' "$GRUB_CFG"
+    sed -i 's/set default="1"/set default="0"/' "$GRUB_CFG"
+    sed -i 's/set timeout="3"/set timeout="1"/' "$GRUB_CFG"
+    printf 'restored:%s\n' "$GRUB_CFG"
   fi
 fi
 
@@ -252,6 +253,12 @@ check pcmanfm_original "$ORIGINAL"
 if [ "$REMOVE_SCRIPT_TREE" -eq 1 ]; then
   check script_tree /userdata/system/Batocera-CRT-Script
 fi
+for f in $SYSLINUX_CFGS "$GRUB_CFG"; do
+  if boot_cfg_dirty "$f"; then
+    printf 'WARN still present: crt_boot_menu (%s)\n' "$f"
+    checks_ok=0
+  fi
+done
 if launcher_hooked; then
   echo "WARN still present: pcmanfm_f1_hook ($LAUNCHER)"
   checks_ok=0
