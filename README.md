@@ -4,14 +4,14 @@ Adds CRT output to Batocera: 15 kHz, 25 kHz and 31 kHz, for TVs, arcade monitors
 
 ## Start here
 
-**[Quick Start](https://github.com/net-terminal-gene/Batocera-CRT-Script/wiki)**: check your hardware, download Batocera and install the script.
+**[Quick Start](https://github.com/ZFEbHVUE/Batocera-CRT-Script/wiki)**: check your hardware, download Batocera and install the script.
 
 | I want to | Go to |
 |---|---|
-| Check if my graphics card works | [Is your GPU supported?](https://github.com/net-terminal-gene/Batocera-CRT-Script/wiki#2-is-your-gpu-supported) |
-| Move to a newer Batocera | [Upgrading Batocera](https://github.com/net-terminal-gene/Batocera-CRT-Script/wiki/Upgrading-Batocera) |
-| Fix a problem | [Troubleshooting FAQ](https://github.com/net-terminal-gene/Batocera-CRT-Script/wiki/Troubleshooting-FAQ) |
-| Calibrate and fine tune | [Advanced](https://github.com/net-terminal-gene/Batocera-CRT-Script/wiki/Advanced) |
+| Check if my graphics card works | [Is your GPU supported?](https://github.com/ZFEbHVUE/Batocera-CRT-Script/wiki#2-is-your-gpu-supported) |
+| Move to a newer Batocera | [Upgrading Batocera](https://github.com/ZFEbHVUE/Batocera-CRT-Script/wiki/Upgrading-Batocera) |
+| Fix a problem | [Troubleshooting FAQ](https://github.com/ZFEbHVUE/Batocera-CRT-Script/wiki/Troubleshooting-FAQ) |
+| Calibrate and fine tune | [Advanced](https://github.com/ZFEbHVUE/Batocera-CRT-Script/wiki/Advanced) |
 
 Help: [Discord ##crt-x86_64](https://discord.com/invite/JXhfRTr)
 
