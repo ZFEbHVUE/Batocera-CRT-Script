@@ -6,6 +6,13 @@ crt-mode-switch-combo via bash (same intent as triggerhappy BTN_* rules).
 Chord: SELECT + START + L1 + L2 (BTN_SELECT, BTN_START, BTN_TL, BTN_TL2).
 If any code is missing from the device caps, verify with: evtest /dev/input/eventN
 
+Each chord member is read from the EmulationStation mapping for this pad
+(es_input.cfg: select, start, pageup = L1, l2), so a member can be a button or
+an axis. On the Steam Deck, Batocera maps L2 to the analog trigger (ABS_Z), and
+on kernel 7.2 (Batocera v44) a full pull may never send BTN_TL2. The BTN_* codes
+below stay as the fallback when no mapping is found, and L2 also falls back to
+the analog left trigger.
+
 Batocera's triggerhappy watches /dev/input/event*; multi-button rules can fail
 on Deck due to global key state. This watcher binds one gamepad node only.
 
@@ -33,6 +40,7 @@ import os
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 
 try:
     from evdev import InputDevice, ecodes
@@ -41,7 +49,7 @@ except ImportError:
 
 CRT_SCRIPT_LOG = "/userdata/system/logs/crt-script-mode-switch.log"
 LEGACY_WATCHER_LOG = "/userdata/system/logs/crt-mode-switch-watcher.log"
-_WATCHER_REV = "prod-20260501-deck-paths"
+_WATCHER_REV = "prod-20261215-es-mapping"
 _COMBO_UD = "/userdata/system/Batocera-CRT-Script/extra/media_keys/crt-mode-switch-combo"
 _COMBO_SYS = "/usr/bin/crt-mode-switch-combo"
 SELECT = ecodes.BTN_SELECT
@@ -50,6 +58,16 @@ START = ecodes.BTN_START
 L1 = ecodes.BTN_TL
 L2 = ecodes.BTN_TL2
 CHORD_KEYS = (SELECT, START, L1, L2)
+# EmulationStation input name for each chord member (ES calls L1 "pageup").
+CHORD_ES_NAMES = {SELECT: "select", START: "start", L1: "pageup", L2: "l2"}
+# The user's mapping wins over the one Batocera ships.
+ES_INPUT_CFGS = (
+    "/userdata/system/configs/emulationstation/es_input.cfg",
+    "/usr/share/emulationstation/es_input.cfg",
+)
+# Left trigger axis when there is no mapping: ABS_Z, or ABS_HAT2Y on older hid-steam.
+L2_FALLBACK_AXES = (ecodes.ABS_Z, ecodes.ABS_HAT2Y)
+AXIS_HELD_FRACTION = 0.5
 _DEBUG = os.environ.get("CRT_MODE_SWITCH_WATCHER_DEBUG") == "1"
 
 
@@ -148,6 +166,92 @@ def _chord_labels() -> str:
     return "SELECT+START+L1+L2 (BTN_SELECT+BTN_START+BTN_TL+BTN_TL2)"
 
 
+def _sdl_guid(dev: InputDevice) -> str:
+    """SDL joystick GUID for an evdev node, as es_input.cfg stores it."""
+    i = dev.info
+    return "".join(
+        f"{v & 0xFF:02x}{(v >> 8) & 0xFF:02x}0000"
+        for v in (i.bustype, i.vendor, i.product, i.version)
+    )
+
+
+def _es_mapping(dev: InputDevice) -> tuple[dict[str, tuple[str, int, int]], str]:
+    """ES inputs for this pad as {name: (type, evdev code, direction)}, and the file used."""
+    guid = _sdl_guid(dev)
+    for path in ES_INPUT_CFGS:
+        try:
+            root = ET.parse(path).getroot()
+        except (OSError, ET.ParseError):
+            continue
+        configs = [c for c in root.iter("inputConfig") if c.get("type") == "joystick"]
+        match = [c for c in configs if (c.get("deviceGUID") or "").lower() == guid]
+        if not match:
+            match = [c for c in configs if c.get("deviceName") == dev.name]
+        if not match:
+            continue
+        out: dict[str, tuple[str, int, int]] = {}
+        for inp in match[0].iter("input"):
+            try:
+                out[inp.get("name") or ""] = (
+                    inp.get("type") or "",
+                    int(inp.get("code")),
+                    int(inp.get("value") or 1),
+                )
+            except (TypeError, ValueError):
+                continue
+        return out, path
+    return {}, ""
+
+
+def _es_cfg_stamp() -> tuple:
+    """Changes when a mapping file is saved, so a remap in ES is picked up."""
+    stamp = []
+    for path in ES_INPUT_CFGS:
+        try:
+            stamp.append(os.stat(path).st_mtime_ns)
+        except OSError:
+            stamp.append(None)
+    return tuple(stamp)
+
+
+def _axis_source(abs_info: dict, code: int, direction: int) -> tuple | None:
+    """('abs', code, sign, threshold): held once the axis is past half travel."""
+    info = abs_info.get(code)
+    if info is None or info.max <= info.min:
+        return None
+    sign = -1 if direction < 0 else 1
+    rest = info.min if info.min >= 0 else (info.min + info.max) / 2
+    end = info.min if sign < 0 else info.max
+    return ("abs", code, sign, rest + (end - rest) * AXIS_HELD_FRACTION)
+
+
+def _chord_sources(dev: InputDevice) -> tuple[dict[int, list[tuple]], str]:
+    """For each chord member, the events that count as 'held', plus a log note."""
+    caps = dev.capabilities()
+    key_caps = set(caps.get(ecodes.EV_KEY, []))
+    abs_info = dict(caps.get(ecodes.EV_ABS, []))
+    mapping, cfg = _es_mapping(dev)
+    sources: dict[int, list[tuple]] = {}
+    for member in CHORD_KEYS:
+        found: list[tuple] = []
+        typ, code, direction = mapping.get(CHORD_ES_NAMES[member], ("", -1, 1))
+        if typ == "button" and code in key_caps:
+            found.append(("key", code))
+        elif typ == "axis":
+            src = _axis_source(abs_info, code, direction)
+            if src:
+                found.append(src)
+        if member in key_caps and ("key", member) not in found:
+            found.append(("key", member))
+        if member == L2 and not any(s[0] == "abs" for s in found):
+            for axis in L2_FALLBACK_AXES:
+                src = _axis_source(abs_info, axis, 1)
+                if src:
+                    found.append(src)
+        sources[member] = found
+    return sources, (cfg or "no es_input.cfg entry, built-in codes")
+
+
 def watch_device(dev: InputDevice) -> None:
     caps = set(dev.capabilities().get(ecodes.EV_KEY, []))
     missing = [c for c in CHORD_KEYS if c not in caps]
@@ -158,20 +262,52 @@ def watch_device(dev: InputDevice) -> None:
     _log(
         f"listening {dev.path} ({dev.name!r}) rev={_WATCHER_REV} chord={_chord_labels()}"
     )
+    sources, mapping_note = _chord_sources(dev)
+    _log(f"chord sources ({mapping_note}): " + ", ".join(
+        f"{CHORD_ES_NAMES[m]}={sources[m]}" for m in CHORD_KEYS
+    ))
+    # (event type, code) -> [(member, source index, sign, threshold)]
+    lookup: dict[tuple[int, int], list[tuple]] = {}
+    held: dict[tuple[int, int], bool] = {}
+    for member, found in sources.items():
+        for idx, src in enumerate(found):
+            held[(member, idx)] = False
+            if src[0] == "key":
+                lookup.setdefault((ecodes.EV_KEY, src[1]), []).append((member, idx, 0, 0))
+            else:
+                lookup.setdefault((ecodes.EV_ABS, src[1]), []).append((member, idx, src[2], src[3]))
     armed = True
     down = {c: False for c in CHORD_KEYS}
+    cfg_stamp = _es_cfg_stamp()
+    next_cfg_check = time.monotonic() + 5
 
     for ev in dev.read_loop():
-        if ev.type != ecodes.EV_KEY:
+        if time.monotonic() >= next_cfg_check:
+            next_cfg_check = time.monotonic() + 5
+            if _es_cfg_stamp() != cfg_stamp and not any(down.values()):
+                _log("es_input.cfg changed; reloading the chord mapping")
+                return
+        targets = lookup.get((ev.type, ev.code))
+        if not targets:
             continue
-        if ev.code not in CHORD_KEYS:
+        changed = False
+        for member, idx, sign, threshold in targets:
+            if ev.type == ecodes.EV_KEY:
+                now = ev.value in (1, 2)
+            else:
+                now = (ev.value - threshold) * sign >= 0
+            if now != held[(member, idx)]:
+                held[(member, idx)] = now
+                changed = True
+                if _DEBUG:
+                    _log(
+                        f"{CHORD_ES_NAMES[member]} {'down' if now else 'up'} "
+                        f"type={ev.type} code={ev.code} value={ev.value}"
+                    )
+        if not changed:
             continue
-        down[ev.code] = ev.value in (1, 2)
-        if _DEBUG:
-            if ev.value == 1:
-                _log(f"keydown code={ev.code}")
-            elif ev.value == 0:
-                _log(f"keyup code={ev.code}")
+        for member in CHORD_KEYS:
+            down[member] = any(held[(member, i)] for i in range(len(sources[member])))
 
         if all(down[c] for c in CHORD_KEYS) and armed:
             armed = False
