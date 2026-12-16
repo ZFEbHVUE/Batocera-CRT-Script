@@ -1279,15 +1279,15 @@ BOOTCUSTOM_EOF
         fi
 
         # 4. DISABLE MULTISCREEN IN HD MODE
-        # Dual-boot: skip — factory batocera.conf already has videooutput2=none
-        # and explicit global.videooutput breaks Wayland display auto-detection
-        if ! is_dualboot_system; then
-            if [ -f "/userdata/system/batocera.conf" ]; then
-                sed -i '/^global\.videooutput2=/d' /userdata/system/batocera.conf 2>/dev/null || true
-                sed -i '/^global\.videooutput3=/d' /userdata/system/batocera.conf 2>/dev/null || true
-                echo "global.videooutput2=none" >> /userdata/system/batocera.conf
-                echo "[$(date +"%H:%M:%S")]: Disabled multiscreen for HD Mode" >> "$LOG_FILE"
-            fi
+        # Single-boot and dual-boot. Stock batocera.conf has no videooutput2
+        # line, and without "none" Batocera enables the CRT output as a second
+        # screen in HD mode. Quick Start step 5 sets this by hand; writing it
+        # here covers an install where that step was skipped.
+        if [ -f "/userdata/system/batocera.conf" ]; then
+            sed -i '/^global\.videooutput2=/d' /userdata/system/batocera.conf 2>/dev/null || true
+            sed -i '/^global\.videooutput3=/d' /userdata/system/batocera.conf 2>/dev/null || true
+            echo "global.videooutput2=none" >> /userdata/system/batocera.conf
+            echo "[$(date +"%H:%M:%S")]: Disabled multiscreen for HD Mode" >> "$LOG_FILE"
         fi
         
     elif [ "$mode" = "crt" ]; then
